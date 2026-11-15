@@ -1,0 +1,61 @@
+// 01_grade_calculator.citu
+// Reads a student's marks and attendance, adds a bonus,
+// and prints a letter grade with a short remark.
+
+#include "io.citu"
+#define PASS_MARK 50
+
+/* Adds the bonus to the marks but never lets
+   the total go above 100. */
+int addBonus(int marks, int bonus) {
+    int total = marks + bonus;
+    if (total > 100) {
+        total = 100;
+    }
+    return total;
+}
+
+int main() {
+    const int BONUS = 5;
+    int marks = 0;
+    int attendance = 0;
+    char grade = 'F';
+
+    printLine("----- Student Grade Analyzer -----");
+    print("Enter marks (0-100): ");
+    input(marks);
+    print("Enter attendance percentage: ");
+    input(attendance);
+
+    auto finalMarks = addBonus(marks, BONUS);
+    bool passed = finalMarks >= PASS_MARK;
+    print("Final marks after bonus: ", finalMarks);
+
+    if (finalMarks >= 85 and attendance >= 75) {
+        grade = 'A';
+    } else if (finalMarks >= 70 and attendance >= 75) {
+        grade = 'B';
+    } else if (passed) {
+        grade = 'C';
+    } else {
+        grade = 'F';
+    }
+
+    printDivider();
+    switch (grade) {
+        case 'A': {
+            print("Grade A: Excellent work!");
+        }
+        case 'B': {
+            print("Grade B: Good job, keep it up.");
+        }
+        case 'C': {
+            print("Grade C: Passed.");
+        }
+        default: {
+            print("Grade F: Failed. You needed at least ", PASS_MARK);
+        }
+    }
+
+    return 0;
+}

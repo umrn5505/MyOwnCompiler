@@ -1,0 +1,3 @@
+// io.citu - helper routines provided by the Citu runtime library
+void printLine(string text);
+void printDivider();
