@@ -1,0 +1,15 @@
+# Compiled binaries & build artifacts
+citu
+test_phase2_qa_qc
+test_phase2_qa_qc_asan
+*.dSYM/
+build/
+.DS_Store
+
+# Local IDE & QA/QC test files (not pushed to repo)
+.clangd
+.cache/
+compile_commands.json
+.vscode/
+tests/test_phase2_qa_qc.cpp
+doc/Phase2_QA_QC_Report.md

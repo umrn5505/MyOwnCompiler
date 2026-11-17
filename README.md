@@ -26,40 +26,53 @@ int main() {
 }
 ```
 
-## Current Status: Phase 1 (Documentation & Architecture Design)
+## Current Status: Phase 2 Complete (Preprocessor & Lexical Analyzer)
 
-Phase 1 is design only, so there is **no compiler source code yet**. The `doc/` folder provides both the single all-in-one master specification document and a modular breakdown by topic:
+We have completed **Phase 1 (Specification & Design)** and **Phase 2 (Preprocessor & Lexical Analyzer)**:
 
-- **[doc/Citu_Compiler_Specification.md](doc/Citu_Compiler_Specification.md)** — Complete all-in-one Phase 1 master specification.
+- **[doc/Citu_Compiler_Specification.md](doc/Citu_Compiler_Specification.md)** — Complete all-in-one master specification.
 - **[doc/Code_Examples.md](doc/Code_Examples.md)** & **[doc/examples/](doc/examples/)** — Three sample Citu programs (`01_grade_calculator.citu`, `02_matrix_sensor_stats.citu`, `03_inventory_struct.citu`) and the `io.citu` helper module.
 - **[doc/Language_Grammar.md](doc/Language_Grammar.md)** — Lexical rules, token regular expressions, syntax rules, and Context-Free Grammar in EBNF.
-- **[doc/Language_Specification.md](doc/Language_Specification.md)** — 8-phase compiler roadmap, planned C++ data structures, and intermediate file formats (`.prep` through `.exe`).
+- **[doc/Language_Specification.md](doc/Language_Specification.md)** — 8-phase compiler roadmap, custom C++ data structures, and intermediate file formats (`.prep` through `.exe`).
+
+## Quick Start (Build & Run Phase 2)
+
+```bash
+# Build the Citu compiler CLI (./citu)
+make build
+
+# Run the compiler on a .citu file (generates <stem>.prep and <stem>.tokens)
+./citu examples/01_grade_calculator.citu
+
+# Or preprocess and tokenize all 3 sample programs at once
+make examples
+```
 
 ## Roadmap
 
 | Phase | Component | Status |
 |---|---|---|
-| 1 | Language specification & architecture design | 🟢 Current phase |
-| 2 | Preprocessor + Lexical Analyzer | ⏳ Planned |
-| 3 | Syntax Analyzer (Parse Tree + AST) | ⏳ Planned |
+| 1 | Language specification & architecture design | ✅ Complete |
+| 2 | Preprocessor + Lexical Analyzer (`.prep` & `.tokens`) | 🟢 Complete |
+| 3 | Syntax Analyzer (Parse Tree + AST) | ⏳ Next phase |
 | 4 | Semantic Analyzer + Scoped Symbol Table | ⏳ Planned |
 | 5 | Intermediate Code Generator (Three-Address Code) | ⏳ Planned |
 | 6 | Machine-Independent Optimizer | ⏳ Planned |
 | 7 | Hardware Optimizer + Target Code Generator (ARM) | ⏳ Planned |
 | 8 | Linker | ⏳ Planned |
 
-## Compiler Pipeline (planned)
+## Compiler Pipeline
 
 ```text
 program.citu
-   │  Preprocessor        -> program.prep
-   │  Lexer               -> program.tokens
-   │  Parser              -> program.parsetree, program.ast
-   │  Semantic Analyzer   -> program.symtab
-   │  IR Generator        -> program.ir
-   │  IR Optimizer        -> program.opt.ir
-   │  Code Generator      -> program.opt.s, program.o
-   ▼  Linker (+ libcitu)  -> program.exe
+   │  Preprocessor        -> program.prep               [Implemented in Phase 2]
+   │  Lexer               -> program.tokens             [Implemented in Phase 2]
+   │  Parser              -> program.parsetree, .ast    [Planned: Phase 3]
+   │  Semantic Analyzer   -> program.symtab             [Planned: Phase 4]
+   │  IR Generator        -> program.ir                 [Planned: Phase 5]
+   │  IR Optimizer        -> program.opt.ir             [Planned: Phase 6]
+   │  Code Generator      -> program.opt.s, program.o   [Planned: Phase 7]
+   ▼  Linker (+ libcitu)  -> program.exe                [Planned: Phase 8]
 ```
 
 ## Repository Structure
@@ -67,20 +80,26 @@ program.citu
 ```text
 MyOwnCompiler/
 ├── README.md                              project overview (this file)
-├── doc/
-│   ├── Citu_Compiler_Specification.md     Phase 1 master specification (all-in-one)
-│   ├── Code_Examples.md                   walkthrough of the 3 sample Citu programs
-│   ├── Language_Grammar.md                lexical rules, token regexes & EBNF grammar
-│   ├── Language_Specification.md          roadmap, C++ data structures & file formats
-│   └── examples/
-│       ├── io.citu                        helper module prototypes
-│       ├── 01_grade_calculator.citu       Example 1: Student Grade Analyzer
-│       ├── 02_matrix_sensor_stats.citu    Example 2: 2D Matrix Sensor Filter
-│       └── 03_inventory_struct.citu       Example 3: Struct Inventory System
-├── src/          (.gitkeep)               compiler source files (.cpp), from Phase 2 on
-├── include/      (.gitkeep)               compiler header files (.hpp), from Phase 2 on
-├── examples/     (.gitkeep)               workspace examples folder
-└── tests/        (.gitkeep)               test inputs and expected outputs per phase
+├── Makefile                               build, examples, test, and clean targets
+├── include/
+│   ├── error_reporter.hpp                 CompilerError & custom ErrorList diagnostic collector
+│   ├── token.hpp                          TokenType, Token, custom KeywordMap & TokenStream
+│   ├── preprocessor.hpp                   Preprocessor & custom MacroTable declarations
+│   └── lexer.hpp                          Lexer (DFA scanner) & .tokens table formatter
+├── src/
+│   ├── preprocessor.cpp                   comment stripping, #include, #define, #line emission
+│   ├── lexer.cpp                          longest-match tokenizer & .tokens file writer
+│   └── main.cpp                           Phase 2 CLI driver
+├── examples/
+│   ├── io.citu                            helper module prototypes
+│   ├── 01_grade_calculator.citu           Example 1: Student Grade Analyzer (+ .prep & .tokens)
+│   ├── 02_matrix_sensor_stats.citu        Example 2: 2D Matrix Sensor Filter (+ .prep & .tokens)
+│   └── 03_inventory_struct.citu           Example 3: Struct Inventory System (+ .prep & .tokens)
+├── tests/        (.gitkeep)               test suite directory
+└── doc/
+    ├── Citu_Compiler_Specification.md     master specification (all-in-one)
+    ├── Code_Examples.md                   walkthrough of the 3 sample Citu programs
+    ├── Language_Grammar.md                lexical rules, token regexes & EBNF grammar
+    ├── Language_Specification.md          roadmap, C++ data structures & file formats
+    └── examples/                          reference copy of the 3 sample Citu programs
 ```
-
-The `src/`, `include/`, `examples/`, and `tests/` folders only hold a `.gitkeep` file for now. They show the planned layout and will be filled in starting from Phase 2.

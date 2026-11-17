@@ -1,0 +1,66 @@
+// 03_inventory_struct.citu
+// Keeps two products in structs, asks the user how many laptops
+// to buy, and prints the bill including tax.
+
+#include "io.citu"
+#define TAX_RATE 0.17
+
+struct Item {
+    int id;
+    float price;
+    int quantity;
+    bool inStock;
+};
+
+float calculateTotal(float unitPrice, int qty) {
+    float subtotal = unitPrice * qty;
+    float tax = subtotal * TAX_RATE;
+    return subtotal + tax;
+}
+
+int main() {
+    Item laptop;
+    laptop.id = 101;
+    laptop.price = 85000.0;
+    laptop.quantity = 4;
+    laptop.inStock = true;
+
+    Item mouse;
+    mouse.id = 102;
+    mouse.price = 1500.5;
+    mouse.quantity = 0;
+    mouse.inStock = false;
+
+    int userQty = 0;
+    printLine("----- Inventory -----");
+    print("Laptop #", laptop.id, " costs ", laptop.price);
+    print("Mouse #", mouse.id, " costs ", mouse.price);
+    printDivider();
+
+    print("How many laptops do you want? ");
+    input(userQty);
+
+    if (not laptop.inStock) {
+        print("Sorry, laptops are out of stock.");
+    } else if (userQty <= 0) {
+        print("Quantity must be at least 1.");
+    } else if (userQty > laptop.quantity) {
+        print("Only ", laptop.quantity, " laptops are available.");
+    } else {
+        float total = calculateTotal(laptop.price, userQty);
+        laptop.quantity -= userQty;
+        if (laptop.quantity == 0) {
+            laptop.inStock = false;
+        }
+        print("Total bill (incl. tax): ", total);
+        print("Laptops left in stock: ", laptop.quantity);
+    }
+
+    if (mouse.inStock or mouse.quantity > 0) {
+        print("Mice are available too.");
+    } else {
+        print("Mice: restocking soon.");
+    }
+
+    return 0;
+}

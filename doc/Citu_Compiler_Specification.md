@@ -6,7 +6,7 @@
 | **Project** | A compiler for **Citu**, a small procedural language |
 | **Implementation language** | C++17 |
 | **Planned target** | 32-bit ARM (ARMv7-A, A32 instructions, registers `R0`–`R15`) |
-| **Current phase** | Phase 1: Documentation & Architecture Design |
+| **Current phase** | Phase 2 Complete (Preprocessor & Lexical Analyzer) |
 | **Repository** | https://github.com/umrn5505/MyOwnCompiler |
 
 This document is our Phase 1 submission. It describes the Citu language, its grammar, the data structures we plan to build in C++, and the files the compiler will write between its stages. We haven't written any compiler code yet. Everything here is the design we will implement from Phase 2 onwards.

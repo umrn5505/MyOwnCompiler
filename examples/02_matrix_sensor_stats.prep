@@ -1,0 +1,79 @@
+#line 1 "02_matrix_sensor_stats.citu"
+
+
+
+
+#line 1 "io.citu"
+
+void printLine(string text);
+void printDivider();
+#line 6 "02_matrix_sensor_stats.citu"
+
+
+
+
+
+
+bool acceptReading(int reading) {
+    static int validCount = 0;
+    if (reading < 0) {
+        return false;
+    }
+    validCount++;
+    print("Valid reading #", validCount, ": ", reading);
+    return true;
+}
+
+int main() {
+    int grid[2][3];
+    int sum = 0;
+    int count = 0;
+    bool stopped = false;
+
+    print("Enter ", 2 * 3, " readings (999 marks the end):");
+    for (int r = 0; r < 2; r++) {
+        for (int c = 0; c < 3; c++) {
+            input(grid[r][c]);
+        }
+    }
+
+    printDivider();
+    for (int r = 0; r < 2; r++) {
+        for (int c = 0; c < 3; c++) {
+            int value = grid[r][c];
+            if (value == 999) {
+                stopped = true;
+                break;
+            }
+            if (not acceptReading(value)) {
+                print("Skipping faulty reading at [", r, "][", c, "]");
+                continue;
+            }
+            sum += value;
+            count++;
+        }
+        if (stopped) {
+            break;
+        }
+    }
+
+    if (count > 0) {
+        float average = sum * 1.0 / count;
+        print("Valid readings: ", count);
+        print("Average: ", average);
+    } else {
+        print("No valid readings found.");
+    }
+
+    int row = 0;
+    while (row < 2) {
+        int rowTotal = 0;
+        for (int c = 0; c < 3; c++) {
+            rowTotal += grid[row][c];
+        }
+        print("Row ", row, " raw total = ", rowTotal);
+        row++;
+    }
+
+    return 0;
+}

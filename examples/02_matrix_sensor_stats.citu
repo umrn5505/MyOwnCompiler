@@ -1,0 +1,74 @@
+// 02_matrix_sensor_stats.citu
+// Reads a 2x3 grid of sensor readings, skips faulty (negative)
+// values, stops at the end marker 999, and prints statistics.
+
+#include "io.citu"
+#define ROWS 2
+#define COLS 3
+#define STOP_CODE 999
+
+// Accepts a reading if it is not negative. The static counter
+// remembers how many valid readings were seen across all calls.
+bool acceptReading(int reading) {
+    static int validCount = 0;
+    if (reading < 0) {
+        return false;
+    }
+    validCount++;
+    print("Valid reading #", validCount, ": ", reading);
+    return true;
+}
+
+int main() {
+    int grid[ROWS][COLS];
+    int sum = 0;
+    int count = 0;
+    bool stopped = false;
+
+    print("Enter ", ROWS * COLS, " readings (999 marks the end):");
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            input(grid[r][c]);
+        }
+    }
+
+    printDivider();
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int value = grid[r][c];
+            if (value == STOP_CODE) {
+                stopped = true;
+                break;
+            }
+            if (not acceptReading(value)) {
+                print("Skipping faulty reading at [", r, "][", c, "]");
+                continue;
+            }
+            sum += value;
+            count++;
+        }
+        if (stopped) {
+            break;
+        }
+    }
+
+    if (count > 0) {
+        float average = sum * 1.0 / count;
+        print("Valid readings: ", count);
+        print("Average: ", average);
+    } else {
+        print("No valid readings found.");
+    }
+
+    int row = 0;
+    while (row < ROWS) {
+        int rowTotal = 0;
+        for (int c = 0; c < COLS; c++) {
+            rowTotal += grid[row][c];
+        }
+        print("Row ", row, " raw total = ", rowTotal);
+        row++;
+    }
+
+    return 0;
+}
