@@ -1,6 +1,6 @@
 # Citu Language & Compiler Specification (Roadmap, Data Structures & File Formats)
 
-> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · [Language Grammar](Language_Grammar.md) · **Language & Compiler Specification**
+> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · [Language Grammar](Language_Grammar.md) · **Language & Compiler Specification** · [Phase 3 Parser & AST Design](Phase3_Parser_and_AST_Design.md)
 
 This document covers the **8-Phase Compiler Roadmap** (Section 1), the **Planned C++ Data Structures** (Section 2 / Requirement 3), and the **Intermediate File Formats** (Section 3 / Requirement 4).
 

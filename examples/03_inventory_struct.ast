@@ -1,0 +1,144 @@
+Program
+  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+    Param name=text type=string
+  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
+  StructDecl name=Item @8
+    VarDecl name=id type=int @9
+    VarDecl name=price type=float @10
+    VarDecl name=quantity type=int @11
+    VarDecl name=inStock type=bool @12
+  FuncDecl name=calculateTotal returns=float @15
+    Param name=unitPrice type=float
+    Param name=qty type=int
+    Block
+      VarDecl name=subtotal type=float @16
+        BinaryOp op="*"
+          Identifier name=unitPrice
+          Identifier name=qty
+      VarDecl name=tax type=float @17
+        BinaryOp op="*"
+          Identifier name=subtotal
+          FloatLiteral value=0.17
+      Return @18
+        BinaryOp op="+"
+          Identifier name=subtotal
+          Identifier name=tax
+  FuncDecl name=main returns=int @21
+    Block
+      VarDecl name=laptop type=Item @22
+      Assign op="=" @23
+        MemberAccess target=laptop.id
+        IntLiteral value=101
+      Assign op="=" @24
+        MemberAccess target=laptop.price
+        FloatLiteral value=85000.0
+      Assign op="=" @25
+        MemberAccess target=laptop.quantity
+        IntLiteral value=4
+      Assign op="=" @26
+        MemberAccess target=laptop.inStock
+        BoolLiteral value=true
+      VarDecl name=mouse type=Item @28
+      Assign op="=" @29
+        MemberAccess target=mouse.id
+        IntLiteral value=102
+      Assign op="=" @30
+        MemberAccess target=mouse.price
+        FloatLiteral value=1500.5
+      Assign op="=" @31
+        MemberAccess target=mouse.quantity
+        IntLiteral value=0
+      Assign op="=" @32
+        MemberAccess target=mouse.inStock
+        BoolLiteral value=false
+      VarDecl name=userQty type=int @34
+        IntLiteral value=0
+      Call name=printLine args=1 @35
+        StringLiteral value="----- Inventory -----"
+      Print args=4 @36
+        StringLiteral value="Laptop #"
+        MemberAccess member=id
+          Identifier name=laptop
+        StringLiteral value=" costs "
+        MemberAccess member=price
+          Identifier name=laptop
+      Print args=4 @37
+        StringLiteral value="Mouse #"
+        MemberAccess member=id
+          Identifier name=mouse
+        StringLiteral value=" costs "
+        MemberAccess member=price
+          Identifier name=mouse
+      Call name=printDivider args=0 @38
+      Print args=1 @40
+        StringLiteral value="How many laptops do you want? "
+      Input @41
+        Identifier name=userQty
+      If @43
+        UnaryOp op="not"
+          MemberAccess member=inStock
+            Identifier name=laptop
+        Block
+          Print args=1 @44
+            StringLiteral value="Sorry, laptops are out of stock."
+        ElseIf @45
+          BinaryOp op="<="
+            Identifier name=userQty
+            IntLiteral value=0
+          Block
+            Print args=1 @46
+              StringLiteral value="Quantity must be at least 1."
+        ElseIf @47
+          BinaryOp op=">"
+            Identifier name=userQty
+            MemberAccess member=quantity
+              Identifier name=laptop
+          Block
+            Print args=3 @48
+              StringLiteral value="Only "
+              MemberAccess member=quantity
+                Identifier name=laptop
+              StringLiteral value=" laptops are available."
+        Else
+          Block
+            VarDecl name=total type=float @50
+              Call name=calculateTotal args=2
+                MemberAccess member=price
+                  Identifier name=laptop
+                Identifier name=userQty
+            Assign op="-=" @51
+              MemberAccess target=laptop.quantity
+              Identifier name=userQty
+            If @52
+              BinaryOp op="=="
+                MemberAccess member=quantity
+                  Identifier name=laptop
+                IntLiteral value=0
+              Block
+                Assign op="=" @53
+                  MemberAccess target=laptop.inStock
+                  BoolLiteral value=false
+            Print args=2 @55
+              StringLiteral value="Total bill (incl. tax): "
+              Identifier name=total
+            Print args=2 @56
+              StringLiteral value="Laptops left in stock: "
+              MemberAccess member=quantity
+                Identifier name=laptop
+      If @59
+        BinaryOp op="or"
+          MemberAccess member=inStock
+            Identifier name=mouse
+          BinaryOp op=">"
+            MemberAccess member=quantity
+              Identifier name=mouse
+            IntLiteral value=0
+        Block
+          Print args=1 @60
+            StringLiteral value="Mice are available too."
+        Else
+          Block
+            Print args=1 @62
+              StringLiteral value="Mice: restocking soon."
+      Return @65
+        IntLiteral value=0

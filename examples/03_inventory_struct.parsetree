@@ -1,0 +1,1067 @@
+Program
+  PreprocessorList                      (empty: directives handled by the preprocessor)
+  DeclList
+    TopLevelDecl
+      FunctionDecl                      [io.citu line 2]
+        ReturnType
+          KW_VOID "void"
+        IDENTIFIER "printLine"
+        LPAREN "("
+        ParamList
+          Param
+            Type
+              PrimitiveType
+                KW_STRING "string"
+            IDENTIFIER "text"
+        RPAREN ")"
+        FunctionTail
+          SEMICOLON ";"
+          NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [io.citu line 3]
+        ReturnType
+          KW_VOID "void"
+        IDENTIFIER "printDivider"
+        LPAREN "("
+        RPAREN ")"
+        FunctionTail
+          SEMICOLON ";"
+          NEWLINE "\n"
+    TopLevelDecl
+      StructDecl                        [line 8]
+        KW_STRUCT "struct"
+        IDENTIFIER "Item"
+        LBRACE "{"
+        NEWLINE "\n"
+        MemberList
+          MemberDecl
+            Type
+              PrimitiveType
+                KW_INT "int"
+            IDENTIFIER "id"
+            SEMICOLON ";"
+            NEWLINE "\n"
+          MemberDecl
+            Type
+              PrimitiveType
+                KW_FLOAT "float"
+            IDENTIFIER "price"
+            SEMICOLON ";"
+            NEWLINE "\n"
+          MemberDecl
+            Type
+              PrimitiveType
+                KW_INT "int"
+            IDENTIFIER "quantity"
+            SEMICOLON ";"
+            NEWLINE "\n"
+          MemberDecl
+            Type
+              PrimitiveType
+                KW_BOOL "bool"
+            IDENTIFIER "inStock"
+            SEMICOLON ";"
+            NEWLINE "\n"
+        RBRACE "}"
+        SEMICOLON ";"
+        NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [line 15]
+        ReturnType
+          Type
+            PrimitiveType
+              KW_FLOAT "float"
+        IDENTIFIER "calculateTotal"
+        LPAREN "("
+        ParamList
+          Param
+            Type
+              PrimitiveType
+                KW_FLOAT "float"
+            IDENTIFIER "unitPrice"
+          COMMA ","
+          Param
+            Type
+              PrimitiveType
+                KW_INT "int"
+            IDENTIFIER "qty"
+        RPAREN ")"
+        FunctionTail
+          Block
+            LBRACE "{"
+            NEWLINE "\n"
+            StmtList
+              Statement                 [line 16]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_FLOAT "float"
+                        IDENTIFIER "subtotal"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "unitPrice"
+                                      STAR "*"
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "qty"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 17]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_FLOAT "float"
+                        IDENTIFIER "tax"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "subtotal"
+                                      STAR "*"
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            FLOAT_LIT "0.17"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 18]
+                SimpleStmt
+                  ReturnStmt
+                    KW_RETURN "return"
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "subtotal"
+                                PLUS "+"
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "tax"
+                SEMICOLON ";"
+                NEWLINE "\n"
+            RBRACE "}"
+          NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [line 21]
+        ReturnType
+          Type
+            PrimitiveType
+              KW_INT "int"
+        IDENTIFIER "main"
+        LPAREN "("
+        RPAREN ")"
+        FunctionTail
+          Block
+            LBRACE "{"
+            NEWLINE "\n"
+            StmtList
+              Statement                 [line 22]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          IDENTIFIER "Item"
+                        IDENTIFIER "laptop"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 23]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "laptop"
+                      DOT "."
+                      IDENTIFIER "id"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "101"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 24]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "laptop"
+                      DOT "."
+                      IDENTIFIER "price"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        FLOAT_LIT "85000.0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 25]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "laptop"
+                      DOT "."
+                      IDENTIFIER "quantity"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "4"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 26]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "laptop"
+                      DOT "."
+                      IDENTIFIER "inStock"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        BOOL_LIT "true"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 28]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          IDENTIFIER "Item"
+                        IDENTIFIER "mouse"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 29]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "mouse"
+                      DOT "."
+                      IDENTIFIER "id"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "102"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 30]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "mouse"
+                      DOT "."
+                      IDENTIFIER "price"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        FLOAT_LIT "1500.5"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 31]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "mouse"
+                      DOT "."
+                      IDENTIFIER "quantity"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 32]
+                SimpleStmt
+                  AssignStmt
+                    LValue
+                      IDENTIFIER "mouse"
+                      DOT "."
+                      IDENTIFIER "inStock"
+                    AssignOp
+                      ASSIGN "="
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        BOOL_LIT "false"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 34]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_INT "int"
+                        IDENTIFIER "userQty"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 35]
+                SimpleStmt
+                  FuncCallStmt
+                    FuncCall
+                      IDENTIFIER "printLine"
+                      LPAREN "("
+                      ArgList
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            STRING_LIT ""----- Inventory -----""
+                      RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 36]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""Laptop #""
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "laptop"
+                                        DOT "."
+                                        IDENTIFIER "id"
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT "" costs ""
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "laptop"
+                                        DOT "."
+                                        IDENTIFIER "price"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 37]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""Mouse #""
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "mouse"
+                                        DOT "."
+                                        IDENTIFIER "id"
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT "" costs ""
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "mouse"
+                                        DOT "."
+                                        IDENTIFIER "price"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 38]
+                SimpleStmt
+                  FuncCallStmt
+                    FuncCall
+                      IDENTIFIER "printDivider"
+                      LPAREN "("
+                      RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 40]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""How many laptops do you want? ""
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 41]
+                SimpleStmt
+                  IOStmt
+                    KW_INPUT "input"
+                    LPAREN "("
+                    LValue
+                      IDENTIFIER "userQty"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 43]
+                CompoundStmt
+                  IfStmt
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    NOT "not"
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "laptop"
+                                        DOT "."
+                                        IDENTIFIER "inStock"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 44]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Sorry, laptops are out of stock.""
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "userQty"
+                              LE "<="
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "0"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 46]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Quantity must be at least 1.""
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "userQty"
+                              GT ">"
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "laptop"
+                                      DOT "."
+                                      IDENTIFIER "quantity"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 48]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Only ""
+                                COMMA ","
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    IDENTIFIER "laptop"
+                                                  DOT "."
+                                                  IDENTIFIER "quantity"
+                                COMMA ","
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT "" laptops are available.""
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 50]
+                          SimpleStmt
+                            VarDeclStmt
+                              VarDecl
+                                DeclBody
+                                  Type
+                                    PrimitiveType
+                                      KW_FLOAT "float"
+                                  IDENTIFIER "total"
+                                  ASSIGN "="
+                                  Expr
+                                    OrExpr
+                                      AndExpr
+                                        EqualityExpr
+                                          RelationalExpr
+                                            AdditiveExpr
+                                              MultiplicativeExpr
+                                                UnaryExpr
+                                                  PostfixExpr
+                                                    PrimaryExpr
+                                                      FuncCall
+                                                        IDENTIFIER "calculateTotal"
+                                                        LPAREN "("
+                                                        ArgList
+                                                          Expr
+                                                            OrExpr
+                                                              AndExpr
+                                                                EqualityExpr
+                                                                  RelationalExpr
+                                                                    AdditiveExpr
+                                                                      MultiplicativeExpr
+                                                                        UnaryExpr
+                                                                          PostfixExpr
+                                                                            PrimaryExpr
+                                                                              IDENTIFIER "laptop"
+                                                                            DOT "."
+                                                                            IDENTIFIER "price"
+                                                          COMMA ","
+                                                          Expr
+                                                            OrExpr
+                                                              AndExpr
+                                                                EqualityExpr
+                                                                  RelationalExpr
+                                                                    AdditiveExpr
+                                                                      MultiplicativeExpr
+                                                                        UnaryExpr
+                                                                          PostfixExpr
+                                                                            PrimaryExpr
+                                                                              IDENTIFIER "userQty"
+                                                        RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                        Statement       [line 51]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "laptop"
+                                DOT "."
+                                IDENTIFIER "quantity"
+                              AssignOp
+                                MINUS_ASSIGN "-="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  IDENTIFIER "userQty"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                        Statement       [line 52]
+                          CompoundStmt
+                            IfStmt
+                              KW_IF "if"
+                              LPAREN "("
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  IDENTIFIER "laptop"
+                                                DOT "."
+                                                IDENTIFIER "quantity"
+                                      EQ "=="
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  INT_LIT "0"
+                              RPAREN ")"
+                              Block
+                                LBRACE "{"
+                                NEWLINE "\n"
+                                StmtList
+                                  Statement  [line 53]
+                                    SimpleStmt
+                                      AssignStmt
+                                        LValue
+                                          IDENTIFIER "laptop"
+                                          DOT "."
+                                          IDENTIFIER "inStock"
+                                        AssignOp
+                                          ASSIGN "="
+                                        Expr
+                                          OrExpr
+                                            AndExpr
+                                              EqualityExpr
+                                                RelationalExpr
+                                                  AdditiveExpr
+                                                    MultiplicativeExpr
+                                                      UnaryExpr
+                                                        PostfixExpr
+                                                          PrimaryExpr
+                                                            BOOL_LIT "false"
+                                    SEMICOLON ";"
+                                    NEWLINE "\n"
+                                RBRACE "}"
+                          NEWLINE "\n"
+                        Statement       [line 55]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Total bill (incl. tax): ""
+                                COMMA ","
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    IDENTIFIER "total"
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                        Statement       [line 56]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Laptops left in stock: ""
+                                COMMA ","
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    IDENTIFIER "laptop"
+                                                  DOT "."
+                                                  IDENTIFIER "quantity"
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                NEWLINE "\n"
+              Statement                 [line 59]
+                CompoundStmt
+                  IfStmt
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "mouse"
+                                      DOT "."
+                                      IDENTIFIER "inStock"
+                        OR "or"
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "mouse"
+                                      DOT "."
+                                      IDENTIFIER "quantity"
+                              GT ">"
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "0"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 60]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Mice are available too.""
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 62]
+                          SimpleStmt
+                            IOStmt
+                              KW_PRINT "print"
+                              LPAREN "("
+                              ArgList
+                                Expr
+                                  OrExpr
+                                    AndExpr
+                                      EqualityExpr
+                                        RelationalExpr
+                                          AdditiveExpr
+                                            MultiplicativeExpr
+                                              UnaryExpr
+                                                PostfixExpr
+                                                  PrimaryExpr
+                                                    STRING_LIT ""Mice: restocking soon.""
+                              RPAREN ")"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                NEWLINE "\n"
+              Statement                 [line 65]
+                SimpleStmt
+                  ReturnStmt
+                    KW_RETURN "return"
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+            RBRACE "}"
+          NEWLINE "\n"
+  END_OF_FILE "<eof>"

@@ -1,8 +1,8 @@
 #ifndef CITU_PREPROCESSOR_HPP
 #define CITU_PREPROCESSOR_HPP
 
-#include "error_reporter.hpp"
-#include "token.hpp"
+#include "../common/error_reporter.hpp"
+#include "../common/token.hpp"
 #include <string>
 
 namespace citu {

@@ -6,7 +6,7 @@
 | **Project** | A compiler for **Citu**, a small procedural language |
 | **Implementation language** | C++17 |
 | **Planned target** | 32-bit ARM (ARMv7-A, A32 instructions, registers `R0`–`R15`) |
-| **Current phase** | Phase 2 Complete (Preprocessor & Lexical Analyzer) |
+| **Current phase** | Phase 3 Complete (Preprocessor, Lexer & Syntax Analyzer / AST) |
 | **Repository** | https://github.com/umrn5505/MyOwnCompiler |
 
 This document is our Phase 1 submission. It describes the Citu language, its grammar, the data structures we plan to build in C++, and the files the compiler will write between its stages. We haven't written any compiler code yet. Everything here is the design we will implement from Phase 2 onwards.
@@ -35,6 +35,7 @@ In addition to this single all-in-one master specification, `doc/` is also organ
 | [`doc/examples/`](examples/) | Standalone `.citu` files (`01_grade_calculator.citu`, `02_matrix_sensor_stats.citu`, `03_inventory_struct.citu`, `io.citu`) |
 | [`doc/Language_Grammar.md`](Language_Grammar.md) | Lexical rules, token regular expressions, syntax rules, and full EBNF grammar (Requirement 2) |
 | [`doc/Language_Specification.md`](Language_Specification.md) | 8-phase roadmap, planned C++ data structures, and intermediate file formats (Roadmap + Requirements 3 & 4) |
+| [`doc/Phase3_Parser_and_AST_Design.md`](Phase3_Parser_and_AST_Design.md) | Phase 3 modular directory design, Recursive Descent Parser rules, custom `NodeList<T>` & `ASTVisitor` forward-pass architecture |
 
 ---
 

@@ -1,7 +1,9 @@
 # Compiled binaries & build artifacts
 citu
 test_phase2_qa_qc
+test_phase3_qa_qc
 test_phase2_qa_qc_asan
+test_phase3_qa_qc_asan
 *.dSYM/
 build/
 .DS_Store
@@ -12,4 +14,5 @@ build/
 compile_commands.json
 .vscode/
 tests/test_phase2_qa_qc.cpp
+tests/test_phase3_qa_qc.cpp
 doc/Phase2_QA_QC_Report.md

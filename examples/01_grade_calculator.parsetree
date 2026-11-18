@@ -1,0 +1,831 @@
+Program
+  PreprocessorList                      (empty: directives handled by the preprocessor)
+  DeclList
+    TopLevelDecl
+      FunctionDecl                      [io.citu line 2]
+        ReturnType
+          KW_VOID "void"
+        IDENTIFIER "printLine"
+        LPAREN "("
+        ParamList
+          Param
+            Type
+              PrimitiveType
+                KW_STRING "string"
+            IDENTIFIER "text"
+        RPAREN ")"
+        FunctionTail
+          SEMICOLON ";"
+          NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [io.citu line 3]
+        ReturnType
+          KW_VOID "void"
+        IDENTIFIER "printDivider"
+        LPAREN "("
+        RPAREN ")"
+        FunctionTail
+          SEMICOLON ";"
+          NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [line 10]
+        ReturnType
+          Type
+            PrimitiveType
+              KW_INT "int"
+        IDENTIFIER "addBonus"
+        LPAREN "("
+        ParamList
+          Param
+            Type
+              PrimitiveType
+                KW_INT "int"
+            IDENTIFIER "marks"
+          COMMA ","
+          Param
+            Type
+              PrimitiveType
+                KW_INT "int"
+            IDENTIFIER "bonus"
+        RPAREN ")"
+        FunctionTail
+          Block
+            LBRACE "{"
+            NEWLINE "\n"
+            StmtList
+              Statement                 [line 11]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_INT "int"
+                        IDENTIFIER "total"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "marks"
+                                    PLUS "+"
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "bonus"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 12]
+                CompoundStmt
+                  IfStmt
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "total"
+                              GT ">"
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "100"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 13]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "total"
+                              AssignOp
+                                ASSIGN "="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  INT_LIT "100"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                NEWLINE "\n"
+              Statement                 [line 15]
+                SimpleStmt
+                  ReturnStmt
+                    KW_RETURN "return"
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "total"
+                SEMICOLON ";"
+                NEWLINE "\n"
+            RBRACE "}"
+          NEWLINE "\n"
+    TopLevelDecl
+      FunctionDecl                      [line 18]
+        ReturnType
+          Type
+            PrimitiveType
+              KW_INT "int"
+        IDENTIFIER "main"
+        LPAREN "("
+        RPAREN ")"
+        FunctionTail
+          Block
+            LBRACE "{"
+            NEWLINE "\n"
+            StmtList
+              Statement                 [line 19]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        KW_CONST "const"
+                        Type
+                          PrimitiveType
+                            KW_INT "int"
+                        IDENTIFIER "BONUS"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            INT_LIT "5"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 20]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_INT "int"
+                        IDENTIFIER "marks"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 21]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_INT "int"
+                        IDENTIFIER "attendance"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 22]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_CHAR "char"
+                        IDENTIFIER "grade"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            CHAR_LIT "'F'"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 24]
+                SimpleStmt
+                  FuncCallStmt
+                    FuncCall
+                      IDENTIFIER "printLine"
+                      LPAREN "("
+                      ArgList
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            STRING_LIT ""----- Student Grade Analyzer -----""
+                      RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 25]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""Enter marks (0-100): ""
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 26]
+                SimpleStmt
+                  IOStmt
+                    KW_INPUT "input"
+                    LPAREN "("
+                    LValue
+                      IDENTIFIER "marks"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 27]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""Enter attendance percentage: ""
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 28]
+                SimpleStmt
+                  IOStmt
+                    KW_INPUT "input"
+                    LPAREN "("
+                    LValue
+                      IDENTIFIER "attendance"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 30]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        KW_AUTO "auto"
+                        IDENTIFIER "finalMarks"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            FuncCall
+                                              IDENTIFIER "addBonus"
+                                              LPAREN "("
+                                              ArgList
+                                                Expr
+                                                  OrExpr
+                                                    AndExpr
+                                                      EqualityExpr
+                                                        RelationalExpr
+                                                          AdditiveExpr
+                                                            MultiplicativeExpr
+                                                              UnaryExpr
+                                                                PostfixExpr
+                                                                  PrimaryExpr
+                                                                    IDENTIFIER "marks"
+                                                COMMA ","
+                                                Expr
+                                                  OrExpr
+                                                    AndExpr
+                                                      EqualityExpr
+                                                        RelationalExpr
+                                                          AdditiveExpr
+                                                            MultiplicativeExpr
+                                                              UnaryExpr
+                                                                PostfixExpr
+                                                                  PrimaryExpr
+                                                                    IDENTIFIER "BONUS"
+                                              RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 31]
+                SimpleStmt
+                  VarDeclStmt
+                    VarDecl
+                      DeclBody
+                        Type
+                          PrimitiveType
+                            KW_BOOL "bool"
+                        IDENTIFIER "passed"
+                        ASSIGN "="
+                        Expr
+                          OrExpr
+                            AndExpr
+                              EqualityExpr
+                                RelationalExpr
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            IDENTIFIER "finalMarks"
+                                  GE ">="
+                                  AdditiveExpr
+                                    MultiplicativeExpr
+                                      UnaryExpr
+                                        PostfixExpr
+                                          PrimaryExpr
+                                            INT_LIT "50"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 32]
+                SimpleStmt
+                  IOStmt
+                    KW_PRINT "print"
+                    LPAREN "("
+                    ArgList
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          STRING_LIT ""Final marks after bonus: ""
+                      COMMA ","
+                      Expr
+                        OrExpr
+                          AndExpr
+                            EqualityExpr
+                              RelationalExpr
+                                AdditiveExpr
+                                  MultiplicativeExpr
+                                    UnaryExpr
+                                      PostfixExpr
+                                        PrimaryExpr
+                                          IDENTIFIER "finalMarks"
+                    RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 34]
+                CompoundStmt
+                  IfStmt
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "finalMarks"
+                              GE ">="
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "85"
+                          AND "and"
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "attendance"
+                              GE ">="
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "75"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 35]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "grade"
+                              AssignOp
+                                ASSIGN "="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  CHAR_LIT "'A'"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "finalMarks"
+                              GE ">="
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "70"
+                          AND "and"
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "attendance"
+                              GE ">="
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "75"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 37]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "grade"
+                              AssignOp
+                                ASSIGN "="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  CHAR_LIT "'B'"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    KW_IF "if"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "passed"
+                    RPAREN ")"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 39]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "grade"
+                              AssignOp
+                                ASSIGN "="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  CHAR_LIT "'C'"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                    KW_ELSE "else"
+                    Block
+                      LBRACE "{"
+                      NEWLINE "\n"
+                      StmtList
+                        Statement       [line 41]
+                          SimpleStmt
+                            AssignStmt
+                              LValue
+                                IDENTIFIER "grade"
+                              AssignOp
+                                ASSIGN "="
+                              Expr
+                                OrExpr
+                                  AndExpr
+                                    EqualityExpr
+                                      RelationalExpr
+                                        AdditiveExpr
+                                          MultiplicativeExpr
+                                            UnaryExpr
+                                              PostfixExpr
+                                                PrimaryExpr
+                                                  CHAR_LIT "'F'"
+                          SEMICOLON ";"
+                          NEWLINE "\n"
+                      RBRACE "}"
+                NEWLINE "\n"
+              Statement                 [line 44]
+                SimpleStmt
+                  FuncCallStmt
+                    FuncCall
+                      IDENTIFIER "printDivider"
+                      LPAREN "("
+                      RPAREN ")"
+                SEMICOLON ";"
+                NEWLINE "\n"
+              Statement                 [line 45]
+                CompoundStmt
+                  SwitchStmt
+                    KW_SWITCH "switch"
+                    LPAREN "("
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        IDENTIFIER "grade"
+                    RPAREN ")"
+                    LBRACE "{"
+                    NEWLINE "\n"
+                    CaseList
+                      CaseClause
+                        KW_CASE "case"
+                        CaseLabel
+                          CHAR_LIT "'A'"
+                        COLON ":"
+                        Block
+                          LBRACE "{"
+                          NEWLINE "\n"
+                          StmtList
+                            Statement   [line 47]
+                              SimpleStmt
+                                IOStmt
+                                  KW_PRINT "print"
+                                  LPAREN "("
+                                  ArgList
+                                    Expr
+                                      OrExpr
+                                        AndExpr
+                                          EqualityExpr
+                                            RelationalExpr
+                                              AdditiveExpr
+                                                MultiplicativeExpr
+                                                  UnaryExpr
+                                                    PostfixExpr
+                                                      PrimaryExpr
+                                                        STRING_LIT ""Grade A: Excellent work!""
+                                  RPAREN ")"
+                              SEMICOLON ";"
+                              NEWLINE "\n"
+                          RBRACE "}"
+                        NEWLINE "\n"
+                      CaseClause
+                        KW_CASE "case"
+                        CaseLabel
+                          CHAR_LIT "'B'"
+                        COLON ":"
+                        Block
+                          LBRACE "{"
+                          NEWLINE "\n"
+                          StmtList
+                            Statement   [line 50]
+                              SimpleStmt
+                                IOStmt
+                                  KW_PRINT "print"
+                                  LPAREN "("
+                                  ArgList
+                                    Expr
+                                      OrExpr
+                                        AndExpr
+                                          EqualityExpr
+                                            RelationalExpr
+                                              AdditiveExpr
+                                                MultiplicativeExpr
+                                                  UnaryExpr
+                                                    PostfixExpr
+                                                      PrimaryExpr
+                                                        STRING_LIT ""Grade B: Good job, keep it up.""
+                                  RPAREN ")"
+                              SEMICOLON ";"
+                              NEWLINE "\n"
+                          RBRACE "}"
+                        NEWLINE "\n"
+                      CaseClause
+                        KW_CASE "case"
+                        CaseLabel
+                          CHAR_LIT "'C'"
+                        COLON ":"
+                        Block
+                          LBRACE "{"
+                          NEWLINE "\n"
+                          StmtList
+                            Statement   [line 53]
+                              SimpleStmt
+                                IOStmt
+                                  KW_PRINT "print"
+                                  LPAREN "("
+                                  ArgList
+                                    Expr
+                                      OrExpr
+                                        AndExpr
+                                          EqualityExpr
+                                            RelationalExpr
+                                              AdditiveExpr
+                                                MultiplicativeExpr
+                                                  UnaryExpr
+                                                    PostfixExpr
+                                                      PrimaryExpr
+                                                        STRING_LIT ""Grade C: Passed.""
+                                  RPAREN ")"
+                              SEMICOLON ";"
+                              NEWLINE "\n"
+                          RBRACE "}"
+                        NEWLINE "\n"
+                      DefaultClause
+                        KW_DEFAULT "default"
+                        COLON ":"
+                        Block
+                          LBRACE "{"
+                          NEWLINE "\n"
+                          StmtList
+                            Statement   [line 56]
+                              SimpleStmt
+                                IOStmt
+                                  KW_PRINT "print"
+                                  LPAREN "("
+                                  ArgList
+                                    Expr
+                                      OrExpr
+                                        AndExpr
+                                          EqualityExpr
+                                            RelationalExpr
+                                              AdditiveExpr
+                                                MultiplicativeExpr
+                                                  UnaryExpr
+                                                    PostfixExpr
+                                                      PrimaryExpr
+                                                        STRING_LIT ""Grade F: Failed. You needed at least ""
+                                    COMMA ","
+                                    Expr
+                                      OrExpr
+                                        AndExpr
+                                          EqualityExpr
+                                            RelationalExpr
+                                              AdditiveExpr
+                                                MultiplicativeExpr
+                                                  UnaryExpr
+                                                    PostfixExpr
+                                                      PrimaryExpr
+                                                        INT_LIT "50"
+                                  RPAREN ")"
+                              SEMICOLON ";"
+                              NEWLINE "\n"
+                          RBRACE "}"
+                        NEWLINE "\n"
+                    RBRACE "}"
+                NEWLINE "\n"
+              Statement                 [line 60]
+                SimpleStmt
+                  ReturnStmt
+                    KW_RETURN "return"
+                    Expr
+                      OrExpr
+                        AndExpr
+                          EqualityExpr
+                            RelationalExpr
+                              AdditiveExpr
+                                MultiplicativeExpr
+                                  UnaryExpr
+                                    PostfixExpr
+                                      PrimaryExpr
+                                        INT_LIT "0"
+                SEMICOLON ";"
+                NEWLINE "\n"
+            RBRACE "}"
+          NEWLINE "\n"
+  END_OF_FILE "<eof>"

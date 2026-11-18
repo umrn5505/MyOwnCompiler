@@ -1,4 +1,4 @@
-#include "../include/lexer.hpp"
+#include "../../include/lexer/lexer.hpp"
 #include <cctype>
 #include <fstream>
 #include <iomanip>

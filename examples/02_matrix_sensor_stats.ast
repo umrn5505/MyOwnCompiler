@@ -1,0 +1,168 @@
+Program
+  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+    Param name=text type=string
+  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
+  FuncDecl name=acceptReading returns=bool @12
+    Param name=reading type=int
+    Block
+      VarDecl name=validCount type=int static=true @13
+        IntLiteral value=0
+      If @14
+        BinaryOp op="<"
+          Identifier name=reading
+          IntLiteral value=0
+        Block
+          Return @15
+            BoolLiteral value=false
+      IncDec op="++" postfix=true @17
+        Identifier name=validCount
+      Print args=4 @18
+        StringLiteral value="Valid reading #"
+        Identifier name=validCount
+        StringLiteral value=": "
+        Identifier name=reading
+      Return @19
+        BoolLiteral value=true
+  FuncDecl name=main returns=int @22
+    Block
+      ArrayDecl name=grid type=int dims=[2][3] @23
+      VarDecl name=sum type=int @24
+        IntLiteral value=0
+      VarDecl name=count type=int @25
+        IntLiteral value=0
+      VarDecl name=stopped type=bool @26
+        BoolLiteral value=false
+      Print args=3 @28
+        StringLiteral value="Enter "
+        BinaryOp op="*"
+          IntLiteral value=2
+          IntLiteral value=3
+        StringLiteral value=" readings (999 marks the end):"
+      For @29
+        VarDecl name=r type=int @29
+          IntLiteral value=0
+        BinaryOp op="<"
+          Identifier name=r
+          IntLiteral value=2
+        IncDec op="++" postfix=true @29
+          Identifier name=r
+        Block
+          For @30
+            VarDecl name=c type=int @30
+              IntLiteral value=0
+            BinaryOp op="<"
+              Identifier name=c
+              IntLiteral value=3
+            IncDec op="++" postfix=true @30
+              Identifier name=c
+            Block
+              Input @31
+                ArrayAccess name=grid indices=2
+                  Identifier name=r
+                  Identifier name=c
+      Call name=printDivider args=0 @35
+      For @36
+        VarDecl name=r type=int @36
+          IntLiteral value=0
+        BinaryOp op="<"
+          Identifier name=r
+          IntLiteral value=2
+        IncDec op="++" postfix=true @36
+          Identifier name=r
+        Block
+          For @37
+            VarDecl name=c type=int @37
+              IntLiteral value=0
+            BinaryOp op="<"
+              Identifier name=c
+              IntLiteral value=3
+            IncDec op="++" postfix=true @37
+              Identifier name=c
+            Block
+              VarDecl name=value type=int @38
+                ArrayAccess name=grid indices=2
+                  Identifier name=r
+                  Identifier name=c
+              If @39
+                BinaryOp op="=="
+                  Identifier name=value
+                  IntLiteral value=999
+                Block
+                  Assign op="=" @40
+                    Identifier name=stopped
+                    BoolLiteral value=true
+                  Break @41
+              If @43
+                UnaryOp op="not"
+                  Call name=acceptReading args=1
+                    Identifier name=value
+                Block
+                  Print args=5 @44
+                    StringLiteral value="Skipping faulty reading at ["
+                    Identifier name=r
+                    StringLiteral value="]["
+                    Identifier name=c
+                    StringLiteral value="]"
+                  Continue @45
+              Assign op="+=" @47
+                Identifier name=sum
+                Identifier name=value
+              IncDec op="++" postfix=true @48
+                Identifier name=count
+          If @50
+            Identifier name=stopped
+            Block
+              Break @51
+      If @55
+        BinaryOp op=">"
+          Identifier name=count
+          IntLiteral value=0
+        Block
+          VarDecl name=average type=float @56
+            BinaryOp op="/"
+              BinaryOp op="*"
+                Identifier name=sum
+                FloatLiteral value=1.0
+              Identifier name=count
+          Print args=2 @57
+            StringLiteral value="Valid readings: "
+            Identifier name=count
+          Print args=2 @58
+            StringLiteral value="Average: "
+            Identifier name=average
+        Else
+          Block
+            Print args=1 @60
+              StringLiteral value="No valid readings found."
+      VarDecl name=row type=int @63
+        IntLiteral value=0
+      While @64
+        BinaryOp op="<"
+          Identifier name=row
+          IntLiteral value=2
+        Block
+          VarDecl name=rowTotal type=int @65
+            IntLiteral value=0
+          For @66
+            VarDecl name=c type=int @66
+              IntLiteral value=0
+            BinaryOp op="<"
+              Identifier name=c
+              IntLiteral value=3
+            IncDec op="++" postfix=true @66
+              Identifier name=c
+            Block
+              Assign op="+=" @67
+                Identifier name=rowTotal
+                ArrayAccess name=grid indices=2
+                  Identifier name=row
+                  Identifier name=c
+          Print args=4 @69
+            StringLiteral value="Row "
+            Identifier name=row
+            StringLiteral value=" raw total = "
+            Identifier name=rowTotal
+          IncDec op="++" postfix=true @70
+            Identifier name=row
+      Return @73
+        IntLiteral value=0

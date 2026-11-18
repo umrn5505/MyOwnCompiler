@@ -1,0 +1,110 @@
+Program
+  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+    Param name=text type=string
+  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
+  FuncDecl name=addBonus returns=int @10
+    Param name=marks type=int
+    Param name=bonus type=int
+    Block
+      VarDecl name=total type=int @11
+        BinaryOp op="+"
+          Identifier name=marks
+          Identifier name=bonus
+      If @12
+        BinaryOp op=">"
+          Identifier name=total
+          IntLiteral value=100
+        Block
+          Assign op="=" @13
+            Identifier name=total
+            IntLiteral value=100
+      Return @15
+        Identifier name=total
+  FuncDecl name=main returns=int @18
+    Block
+      VarDecl name=BONUS type=int const=true @19
+        IntLiteral value=5
+      VarDecl name=marks type=int @20
+        IntLiteral value=0
+      VarDecl name=attendance type=int @21
+        IntLiteral value=0
+      VarDecl name=grade type=char @22
+        CharLiteral value='F'
+      Call name=printLine args=1 @24
+        StringLiteral value="----- Student Grade Analyzer -----"
+      Print args=1 @25
+        StringLiteral value="Enter marks (0-100): "
+      Input @26
+        Identifier name=marks
+      Print args=1 @27
+        StringLiteral value="Enter attendance percentage: "
+      Input @28
+        Identifier name=attendance
+      VarDecl name=finalMarks type=auto auto=true @30
+        Call name=addBonus args=2
+          Identifier name=marks
+          Identifier name=BONUS
+      VarDecl name=passed type=bool @31
+        BinaryOp op=">="
+          Identifier name=finalMarks
+          IntLiteral value=50
+      Print args=2 @32
+        StringLiteral value="Final marks after bonus: "
+        Identifier name=finalMarks
+      If @34
+        BinaryOp op="and"
+          BinaryOp op=">="
+            Identifier name=finalMarks
+            IntLiteral value=85
+          BinaryOp op=">="
+            Identifier name=attendance
+            IntLiteral value=75
+        Block
+          Assign op="=" @35
+            Identifier name=grade
+            CharLiteral value='A'
+        ElseIf @36
+          BinaryOp op="and"
+            BinaryOp op=">="
+              Identifier name=finalMarks
+              IntLiteral value=70
+            BinaryOp op=">="
+              Identifier name=attendance
+              IntLiteral value=75
+          Block
+            Assign op="=" @37
+              Identifier name=grade
+              CharLiteral value='B'
+        ElseIf @38
+          Identifier name=passed
+          Block
+            Assign op="=" @39
+              Identifier name=grade
+              CharLiteral value='C'
+        Else
+          Block
+            Assign op="=" @41
+              Identifier name=grade
+              CharLiteral value='F'
+      Call name=printDivider args=0 @44
+      Switch @45
+        Identifier name=grade
+        Case label='A' @46
+          Block
+            Print args=1 @47
+              StringLiteral value="Grade A: Excellent work!"
+        Case label='B' @49
+          Block
+            Print args=1 @50
+              StringLiteral value="Grade B: Good job, keep it up."
+        Case label='C' @52
+          Block
+            Print args=1 @53
+              StringLiteral value="Grade C: Passed."
+        Default
+          Block
+            Print args=2 @56
+              StringLiteral value="Grade F: Failed. You needed at least "
+              IntLiteral value=50
+      Return @60
+        IntLiteral value=0
