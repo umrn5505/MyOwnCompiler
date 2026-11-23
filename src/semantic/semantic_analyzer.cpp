@@ -15,6 +15,10 @@ void SemanticAnalyzer::analyze(ProgramNode* program) {
     }
 }
 
+std::string SemanticAnalyzer::fileForNode(const ASTNode& node) const {
+    return node.file.empty() ? rootFile_ : node.file;
+}
+
 std::string SemanticAnalyzer::buildFunctionSignature(const FunctionDeclNode& fn) {
     std::ostringstream oss;
     oss << fn.returnType << "(";
@@ -31,6 +35,83 @@ void SemanticAnalyzer::visitBlockSharedScope(BlockNode& block) {
     suppressNextBlockScope_ = true;
     block.accept(*this);
     suppressNextBlockScope_ = prev;
+}
+
+// ============================================================================
+// Sub-Phase 4.2 Type Resolution & Compatibility Helpers
+// ============================================================================
+
+bool SemanticAnalyzer::isErrorType(const std::string& t) {
+    return t.empty() || t == "error";
+}
+
+bool SemanticAnalyzer::isPrimitiveType(const std::string& t) {
+    return t == "int" || t == "float" || t == "char" || t == "bool" || t == "string";
+}
+
+bool SemanticAnalyzer::isNumericType(const std::string& t) {
+    return t == "int" || t == "float" || t == "char";
+}
+
+// Spec Section B.6: implicit widening is char -> int and int -> float
+std::string SemanticAnalyzer::promoteNumericTypes(const std::string& lhs, const std::string& rhs) {
+    if (!isNumericType(lhs) || !isNumericType(rhs)) {
+        return "error";
+    }
+    if (lhs == "float" || rhs == "float") {
+        return "float";
+    }
+    return "int";
+}
+
+bool SemanticAnalyzer::isAssignmentCompatible(const std::string& targetType,
+                                              const std::string& valueType) {
+    if (isErrorType(targetType) || isErrorType(valueType)) {
+        return true; // Suppress cascading errors after an already-reported type error
+    }
+    if (targetType == "void" || valueType == "void") {
+        return false;
+    }
+    if (targetType == valueType) {
+        return true;
+    }
+    // Allowed implicit widenings per Spec Section B.6: char -> int, int/char -> float
+    if (targetType == "int" && valueType == "char") {
+        return true;
+    }
+    if (targetType == "float" && (valueType == "int" || valueType == "char")) {
+        return true;
+    }
+    return false;
+}
+
+bool SemanticAnalyzer::isEqualityComparable(const std::string& lhs, const std::string& rhs) {
+    if (isErrorType(lhs) || isErrorType(rhs)) {
+        return true;
+    }
+    if (lhs == "void" || rhs == "void") {
+        return false;
+    }
+    if (lhs == rhs) {
+        return true;
+    }
+    if (isNumericType(lhs) && isNumericType(rhs)) {
+        return true;
+    }
+    return false;
+}
+
+bool SemanticAnalyzer::isKnownTypeName(const std::string& typeName) const {
+    if (isPrimitiveType(typeName)) {
+        return true;
+    }
+    if (symtab_.globalScope() != nullptr) {
+        const SymbolEntry* sym = symtab_.globalScope()->lookupLocal(typeName);
+        if (sym != nullptr && sym->category == SymbolCategory::StructType) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // ============================================================================
@@ -58,18 +139,17 @@ void SemanticAnalyzer::visit(StructDeclNode& node) {
     entry.name = node.name;
     entry.category = SymbolCategory::StructType;
     entry.dataType = "struct " + node.name;
-    entry.file = node.file.empty() ? rootFile_ : node.file;
+    entry.file = fileForNode(node);
     entry.declarationLine = node.line;
     entry.declarationCol = node.column;
     entry.memoryOffset = -1;
 
     // Enter a dedicated member scope for the struct's fields
     ScopeTable* memberScope = symtab_.enterScope("struct:" + node.name, false);
-    int totalStructBytes = 0;
     for (size_t i = 0; i < node.members.size(); ++i) {
         node.members[i]->accept(*this);
     }
-    totalStructBytes = memberScope->frameSize();
+    int totalStructBytes = memberScope->frameSize();
     symtab_.exitScope();
 
     entry.memberScope = memberScope;
@@ -87,6 +167,12 @@ void SemanticAnalyzer::visit(ParamNode& node) {
     node.scopeId = symtab_.currentScopeId();
     node.resolvedType = node.typeName;
 
+    std::string file = fileForNode(node);
+    if (!isKnownTypeName(node.typeName)) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "unknown parameter type '" + node.typeName + "'");
+    }
+
     int elemSize = symtab_.typeSizeInBytes(node.typeName);
     int totalBytes = elemSize;
     for (size_t i = 0; i < node.arrayDims.size(); ++i) {
@@ -100,14 +186,14 @@ void SemanticAnalyzer::visit(ParamNode& node) {
     entry.dimensions = node.arrayDims;
     entry.isConst = node.isConst;
     entry.isStatic = false;
-    entry.file = node.file.empty() ? rootFile_ : node.file;
+    entry.file = file;
     entry.declarationLine = node.line;
     entry.declarationCol = node.column;
     entry.byteSize = totalBytes;
     entry.memoryOffset = symtab_.allocateFrameOffset(totalBytes);
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(entry.file, node.line, node.column,
+        errors_.reportSemanticError(file, node.line, node.column,
                                     "duplicate parameter name '" + node.name + "'");
     } else {
         node.symbol = symtab_.lookupLocal(node.name);
@@ -118,13 +204,21 @@ void SemanticAnalyzer::visit(FunctionDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
     node.resolvedType = node.returnType;
 
-    std::string file = node.file.empty() ? rootFile_ : node.file;
+    std::string file = fileForNode(node);
+    if (node.returnType != "void" && !isKnownTypeName(node.returnType)) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "unknown return type '" + node.returnType +
+                                    "' for function '" + node.name + "'");
+    }
+
     SymbolEntry* existing = symtab_.lookupLocal(node.name);
 
     if (existing != nullptr) {
+        std::string newSig = buildFunctionSignature(node);
         // Allow a definition to fulfill an earlier prototype with matching signature
         if (existing->category == SymbolCategory::Function &&
-            existing->isPrototype && !node.isPrototype) {
+            existing->isPrototype && !node.isPrototype &&
+            existing->dataType == newSig) {
             existing->isPrototype = false;
             existing->declarationLine = node.line;
             existing->declarationCol = node.column;
@@ -168,7 +262,7 @@ void SemanticAnalyzer::visit(FunctionDeclNode& node) {
 }
 
 // ============================================================================
-// Blocks & Variable / Array Declarations
+// Blocks, Variable Declarations & 'auto' Type Inference
 // ============================================================================
 
 void SemanticAnalyzer::visit(BlockNode& node) {
@@ -192,20 +286,52 @@ void SemanticAnalyzer::visit(BlockNode& node) {
 
 void SemanticAnalyzer::visit(VarDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
+    std::string file = fileForNode(node);
 
+    // 1. Evaluate RHS initializer expression first (if present)
+    std::string initType = "";
     if (node.initializer != nullptr) {
         node.initializer->accept(*this);
+        initType = node.initializer->resolvedType;
     }
 
+    // 2. Resolve variable data type (including 'auto' inference)
     std::string effectiveType = node.typeName;
-    if (node.isAuto && node.initializer != nullptr && !node.initializer->resolvedType.empty()) {
-        effectiveType = node.initializer->resolvedType;
+    if (node.isAuto) {
+        if (node.initializer == nullptr || isErrorType(initType)) {
+            effectiveType = "error";
+        } else if (initType == "void") {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "cannot infer 'auto' type for variable '" + node.name +
+                                        "' from a 'void' expression");
+            effectiveType = "error";
+        } else {
+            effectiveType = initType;
+        }
+    } else {
+        // Explicit type declaration: verify type exists
+        if (!isKnownTypeName(node.typeName)) {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "unknown data type '" + node.typeName +
+                                        "' in declaration of '" + node.name + "'");
+            effectiveType = "error";
+        } else if (node.initializer != nullptr && !isErrorType(initType)) {
+            // Check initializer type compatibility with declared type
+            if (!isAssignmentCompatible(node.typeName, initType)) {
+                errors_.reportSemanticError(
+                    file, node.line, node.column,
+                    "type mismatch in initialization of '" + node.name +
+                    "': cannot initialize '" + node.typeName + "' with expression of type '" +
+                    initType + "'");
+            }
+        }
     }
+
     node.resolvedType = effectiveType;
 
-    int byteSize = symtab_.typeSizeInBytes(effectiveType);
+    // 3. Compute frame offset and insert into current ScopeTable
+    int byteSize = isErrorType(effectiveType) ? 4 : symtab_.typeSizeInBytes(effectiveType);
     int offset = -1;
-    // Static variables and global variables live in .data, not on the stack frame
     bool isGlobal = (symtab_.currentScope() == symtab_.globalScope());
     if (!node.isStatic && !isGlobal) {
         offset = symtab_.allocateFrameOffset(byteSize);
@@ -214,17 +340,17 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
     SymbolEntry entry;
     entry.name = node.name;
     entry.category = SymbolCategory::Variable;
-    entry.dataType = effectiveType;
+    entry.dataType = isErrorType(effectiveType) ? "int" : effectiveType;
     entry.isConst = node.isConst;
     entry.isStatic = node.isStatic;
-    entry.file = node.file.empty() ? rootFile_ : node.file;
+    entry.file = file;
     entry.declarationLine = node.line;
     entry.declarationCol = node.column;
     entry.byteSize = byteSize;
     entry.memoryOffset = offset;
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(entry.file, node.line, node.column,
+        errors_.reportSemanticError(file, node.line, node.column,
                                     "redeclaration of variable '" + node.name +
                                     "' in the same scope");
     } else {
@@ -235,6 +361,13 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
 void SemanticAnalyzer::visit(ArrayDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
     node.resolvedType = node.typeName;
+    std::string file = fileForNode(node);
+
+    if (!isKnownTypeName(node.typeName)) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "unknown element type '" + node.typeName +
+                                    "' for array '" + node.name + "'");
+    }
 
     int elemSize = symtab_.typeSizeInBytes(node.typeName);
     int totalBytes = elemSize;
@@ -255,14 +388,14 @@ void SemanticAnalyzer::visit(ArrayDeclNode& node) {
     entry.dimensions = node.dims;
     entry.isConst = false;
     entry.isStatic = node.isStatic;
-    entry.file = node.file.empty() ? rootFile_ : node.file;
+    entry.file = file;
     entry.declarationLine = node.line;
     entry.declarationCol = node.column;
     entry.byteSize = totalBytes;
     entry.memoryOffset = offset;
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(entry.file, node.line, node.column,
+        errors_.reportSemanticError(file, node.line, node.column,
                                     "redeclaration of array '" + node.name +
                                     "' in the same scope");
     } else {
@@ -271,13 +404,75 @@ void SemanticAnalyzer::visit(ArrayDeclNode& node) {
 }
 
 // ============================================================================
-// Statements & Control Flow Scope Management
+// Assignments, LValues & Control Flow
 // ============================================================================
 
 void SemanticAnalyzer::visit(AssignStmtNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    if (node.target != nullptr) node.target->accept(*this);
-    if (node.value != nullptr)  node.value->accept(*this);
+    std::string file = fileForNode(node);
+
+    if (node.target != nullptr) {
+        node.target->accept(*this);
+    }
+    if (node.value != nullptr) {
+        node.value->accept(*this);
+    }
+
+    if (node.target == nullptr) return;
+    const std::string& targetType = node.target->resolvedType;
+    if (isErrorType(targetType)) return;
+
+    // 1. Increment / Decrement (i++, ++i, i--, --i)
+    if (node.op == "++" || node.op == "--") {
+        if (!isNumericType(targetType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "operator '" + node.op + "' requires a numeric variable, but '" +
+                node.target->baseName + "' has type '" + targetType + "'");
+        }
+        node.resolvedType = targetType;
+        return;
+    }
+
+    if (node.value == nullptr) return;
+    const std::string& valueType = node.value->resolvedType;
+    if (isErrorType(valueType)) return;
+
+    // 2. Compound assignment (+=, -=)
+    if (node.op == "+=" || node.op == "-=") {
+        if (!isNumericType(targetType) || !isNumericType(valueType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "compound assignment '" + node.op +
+                "' requires numeric operands, got '" + targetType + "' and '" + valueType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        std::string promoted = promoteNumericTypes(targetType, valueType);
+        if (!isAssignmentCompatible(targetType, promoted)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "type mismatch in '" + node.op + "': cannot assign '" +
+                promoted + "' result to target of type '" + targetType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = targetType;
+        return;
+    }
+
+    // 3. Direct assignment (=)
+    if (!isAssignmentCompatible(targetType, valueType)) {
+        errors_.reportSemanticError(
+            file, node.line, node.column,
+            "type mismatch in assignment to '" + node.target->baseName +
+            "': cannot assign expression of type '" + valueType +
+            "' to target of type '" + targetType + "'");
+        node.resolvedType = "error";
+        return;
+    }
+
+    node.resolvedType = targetType;
 }
 
 void SemanticAnalyzer::visit(IfStmtNode& node) {
@@ -315,7 +510,6 @@ void SemanticAnalyzer::visit(WhileStmtNode& node) {
 }
 
 void SemanticAnalyzer::visit(ForStmtNode& node) {
-    // Loop variable declared in 'for' header shares a scope with the loop body per Spec Section 3.3
     symtab_.enterScope("for@" + std::to_string(node.line), false);
     node.scopeId = symtab_.currentScopeId();
 
@@ -353,7 +547,12 @@ void SemanticAnalyzer::visit(SwitchStmtNode& node) {
 
 void SemanticAnalyzer::visit(ReturnStmtNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    if (node.value != nullptr) node.value->accept(*this);
+    if (node.value != nullptr) {
+        node.value->accept(*this);
+        node.resolvedType = node.value->resolvedType;
+    } else {
+        node.resolvedType = "void";
+    }
 }
 
 void SemanticAnalyzer::visit(BreakStmtNode& node) {
@@ -366,51 +565,266 @@ void SemanticAnalyzer::visit(ContinueStmtNode& node) {
 
 void SemanticAnalyzer::visit(IOStmtNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    for (size_t i = 0; i < node.printArgs.size(); ++i) {
-        node.printArgs[i]->accept(*this);
-    }
-    if (node.inputTarget != nullptr) {
+    std::string file = fileForNode(node);
+
+    if (node.isPrint) {
+        for (size_t i = 0; i < node.printArgs.size(); ++i) {
+            node.printArgs[i]->accept(*this);
+            const std::string& argType = node.printArgs[i]->resolvedType;
+            if (!isErrorType(argType) && argType == "void") {
+                errors_.reportSemanticError(
+                    file, node.line, node.column,
+                    "cannot pass 'void' expression as argument to 'print'");
+            }
+        }
+    } else if (node.inputTarget != nullptr) {
         node.inputTarget->accept(*this);
     }
 }
 
 // ============================================================================
-// Expression Traversal Skeleton (Expanded in Sub-Phases 4.2 & 4.3)
+// Sub-Phase 4.2 Expression Type Checking & Resolution
 // ============================================================================
 
 void SemanticAnalyzer::visit(FuncCallNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    SymbolEntry* sym = symtab_.lookup(node.calleeName);
-    if (sym != nullptr) {
-        node.symbol = sym;
-        node.resolvedType = sym->returnType;
-    }
+    std::string file = fileForNode(node);
+
+    // Evaluate all argument expressions first
     for (size_t i = 0; i < node.args.size(); ++i) {
         node.args[i]->accept(*this);
+    }
+
+    SymbolEntry* sym = symtab_.lookup(node.calleeName);
+    if (sym == nullptr) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "call to undeclared function '" + node.calleeName + "'");
+        node.resolvedType = "error";
+        return;
+    }
+
+    if (sym->category != SymbolCategory::Function) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "identifier '" + node.calleeName +
+                                    "' is not a function and cannot be called");
+        node.resolvedType = "error";
+        return;
+    }
+
+    sym->isReferenced = true;
+    node.symbol = sym;
+    node.resolvedType = sym->returnType;
+
+    // Validate argument count
+    if (node.args.size() != sym->paramTypes.size()) {
+        errors_.reportSemanticError(
+            file, node.line, node.column,
+            "function '" + node.calleeName + "' expects " +
+            std::to_string(sym->paramTypes.size()) + " argument(s), but " +
+            std::to_string(node.args.size()) + " were provided");
+        return;
+    }
+
+    // Validate argument types
+    for (size_t i = 0; i < node.args.size(); ++i) {
+        const std::string& expectedType = sym->paramTypes[i];
+        const std::string& actualType = node.args[i]->resolvedType;
+        if (!isAssignmentCompatible(expectedType, actualType)) {
+            errors_.reportSemanticError(
+                file, node.args[i]->line, node.args[i]->column,
+                "incompatible type for argument " + std::to_string(i + 1) +
+                " of '" + node.calleeName + "': expected '" + expectedType +
+                "', got '" + actualType + "'");
+        }
     }
 }
 
 void SemanticAnalyzer::visit(LValueNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    SymbolEntry* sym = symtab_.lookup(node.baseName);
-    if (sym != nullptr) {
-        node.symbol = sym;
-        node.resolvedType = sym->dataType;
-    }
+    std::string file = fileForNode(node);
+
     for (size_t i = 0; i < node.indices.size(); ++i) {
         node.indices[i]->accept(*this);
     }
+
+    SymbolEntry* sym = symtab_.lookup(node.baseName);
+    if (sym == nullptr) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "use of undeclared identifier '" + node.baseName + "'");
+        node.resolvedType = "error";
+        return;
+    }
+
+    if (sym->category == SymbolCategory::Function ||
+        sym->category == SymbolCategory::StructType) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "'" + node.baseName + "' is not an assignable variable");
+        node.resolvedType = "error";
+        return;
+    }
+
+    sym->isReferenced = true;
+    node.symbol = sym;
+    std::string currentType = sym->dataType;
+
+    // Resolve struct member chain if present (expanded further in Sub-Phase 4.3)
+    if (!node.memberChain.empty() && symtab_.globalScope() != nullptr) {
+        for (size_t i = 0; i < node.memberChain.size(); ++i) {
+            SymbolEntry* stSym = symtab_.globalScope()->lookupLocal(currentType);
+            if (stSym != nullptr && stSym->memberScope != nullptr) {
+                SymbolEntry* memSym = stSym->memberScope->lookupLocal(node.memberChain[i]);
+                if (memSym != nullptr) {
+                    currentType = memSym->dataType;
+                }
+            }
+        }
+    }
+
+    node.resolvedType = currentType;
 }
 
 void SemanticAnalyzer::visit(BinaryExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
+    std::string file = fileForNode(node);
+
     if (node.left != nullptr)  node.left->accept(*this);
     if (node.right != nullptr) node.right->accept(*this);
+
+    if (node.left == nullptr || node.right == nullptr) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    const std::string& lType = node.left->resolvedType;
+    const std::string& rType = node.right->resolvedType;
+
+    if (isErrorType(lType) || isErrorType(rType)) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    node.isConstantExpr = (node.left->isConstantExpr && node.right->isConstantExpr);
+    const std::string& op = node.op;
+
+    // 1. Arithmetic operators: +, -, *, /
+    if (op == "+" || op == "-" || op == "*" || op == "/") {
+        if (!isNumericType(lType) || !isNumericType(rType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "arithmetic operator '" + op + "' requires numeric operands, got '" +
+                lType + "' and '" + rType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = promoteNumericTypes(lType, rType);
+        return;
+    }
+
+    // 2. Modulo operator: % (strictly int operands per Spec Section B.6)
+    if (op == "%") {
+        bool lhsInt = (lType == "int" || lType == "char");
+        bool rhsInt = (rType == "int" || rType == "char");
+        if (!lhsInt || !rhsInt) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "modulo operator '%' requires 'int' operands, got '" +
+                lType + "' and '" + rType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = "int";
+        return;
+    }
+
+    // 3. Relational operators: <, >, <=, >=
+    if (op == "<" || op == ">" || op == "<=" || op == ">=") {
+        if (!isNumericType(lType) || !isNumericType(rType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "relational operator '" + op + "' requires numeric operands, got '" +
+                lType + "' and '" + rType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = "bool";
+        return;
+    }
+
+    // 4. Equality operators: ==, !=
+    if (op == "==" || op == "!=") {
+        if (!isEqualityComparable(lType, rType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "cannot compare incompatible types '" + lType + "' and '" +
+                rType + "' with '" + op + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = "bool";
+        return;
+    }
+
+    // 5. Logical operators: && / and, || / or
+    if (op == "&&" || op == "and" || op == "||" || op == "or") {
+        if (lType != "bool" || rType != "bool") {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "logical operator '" + op + "' requires 'bool' operands, got '" +
+                lType + "' and '" + rType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = "bool";
+        return;
+    }
+
+    node.resolvedType = "error";
 }
 
 void SemanticAnalyzer::visit(UnaryExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    if (node.operand != nullptr) node.operand->accept(*this);
+    std::string file = fileForNode(node);
+
+    if (node.operand == nullptr) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    node.operand->accept(*this);
+    const std::string& opType = node.operand->resolvedType;
+    if (isErrorType(opType)) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    node.isConstantExpr = node.operand->isConstantExpr;
+
+    if (node.op == "-") {
+        if (!isNumericType(opType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "unary '-' requires a numeric operand, got '" + opType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = (opType == "char") ? "int" : opType;
+        return;
+    }
+
+    if (node.op == "!" || node.op == "not") {
+        if (opType != "bool") {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "logical negation '" + node.op + "' requires a 'bool' operand, got '" +
+                opType + "'");
+            node.resolvedType = "error";
+            return;
+        }
+        node.resolvedType = "bool";
+        return;
+    }
+
+    node.resolvedType = "error";
 }
 
 void SemanticAnalyzer::visit(LiteralNode& node) {
@@ -428,28 +842,68 @@ void SemanticAnalyzer::visit(LiteralNode& node) {
 
 void SemanticAnalyzer::visit(IdentifierExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
+    std::string file = fileForNode(node);
+
     SymbolEntry* sym = symtab_.lookup(node.name);
-    if (sym != nullptr) {
-        node.symbol = sym;
-        node.resolvedType = sym->dataType;
+    if (sym == nullptr) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "use of undeclared identifier '" + node.name + "'");
+        node.resolvedType = "error";
+        return;
     }
+
+    if (sym->category == SymbolCategory::Function ||
+        sym->category == SymbolCategory::StructType) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "'" + node.name + "' is not a value expression");
+        node.resolvedType = "error";
+        return;
+    }
+
+    sym->isReferenced = true;
+    node.symbol = sym;
+    node.resolvedType = sym->dataType;
 }
 
 void SemanticAnalyzer::visit(ArrayAccessExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    SymbolEntry* sym = symtab_.lookup(node.arrayName);
-    if (sym != nullptr) {
-        node.symbol = sym;
-        node.resolvedType = sym->dataType;
-    }
+    std::string file = fileForNode(node);
+
     for (size_t i = 0; i < node.indices.size(); ++i) {
         node.indices[i]->accept(*this);
     }
+
+    SymbolEntry* sym = symtab_.lookup(node.arrayName);
+    if (sym == nullptr) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "use of undeclared array '" + node.arrayName + "'");
+        node.resolvedType = "error";
+        return;
+    }
+
+    sym->isReferenced = true;
+    node.symbol = sym;
+    node.resolvedType = sym->dataType;
 }
 
 void SemanticAnalyzer::visit(MemberAccessExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    if (node.object != nullptr) node.object->accept(*this);
+    if (node.object != nullptr) {
+        node.object->accept(*this);
+        const std::string& objType = node.object->resolvedType;
+        if (!isErrorType(objType) && symtab_.globalScope() != nullptr) {
+            SymbolEntry* stSym = symtab_.globalScope()->lookupLocal(objType);
+            if (stSym != nullptr && stSym->memberScope != nullptr) {
+                SymbolEntry* memSym = stSym->memberScope->lookupLocal(node.memberName);
+                if (memSym != nullptr) {
+                    node.symbol = memSym;
+                    node.resolvedType = memSym->dataType;
+                    return;
+                }
+            }
+        }
+    }
+    node.resolvedType = "error";
 }
 
 } // namespace citu

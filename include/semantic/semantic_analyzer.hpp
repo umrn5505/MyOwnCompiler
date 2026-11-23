@@ -9,7 +9,9 @@
 namespace citu {
 
 // ============================================================================
-// SemanticAnalyzer — Implements ASTVisitor (Sub-Phase 4.1: Scope & Decl Skeleton)
+// SemanticAnalyzer — Implements ASTVisitor
+// Sub-Phase 4.1: Scope Table Push/Pop & Symbol Registration
+// Sub-Phase 4.2: Type Resolution, Expressions, Assignments & 'auto' Inference
 // ============================================================================
 class SemanticAnalyzer : public ASTVisitor {
 private:
@@ -19,7 +21,17 @@ private:
     bool        suppressNextBlockScope_; // True when FunctionDecl or ForStmt already opened the scope
 
     void visitBlockSharedScope(BlockNode& block);
+    std::string fileForNode(const ASTNode& node) const;
     static std::string buildFunctionSignature(const FunctionDeclNode& fn);
+
+    // ---- Sub-Phase 4.2 Type Resolution & Compatibility Helpers ----
+    static bool isErrorType(const std::string& t);
+    static bool isPrimitiveType(const std::string& t);
+    static bool isNumericType(const std::string& t);
+    static std::string promoteNumericTypes(const std::string& lhs, const std::string& rhs);
+    static bool isAssignmentCompatible(const std::string& targetType, const std::string& valueType);
+    static bool isEqualityComparable(const std::string& lhs, const std::string& rhs);
+    bool isKnownTypeName(const std::string& typeName) const;
 
 public:
     SemanticAnalyzer(ErrorList& errors, const std::string& rootFileName = "");
