@@ -143,6 +143,16 @@ public:
         report(phase, ErrorSeverity::Warning, file, line, column, message);
     }
 
+    void reportSemanticError(const std::string& file, int line, int column,
+                             const std::string& message) {
+        report(ErrorPhase::Semantic, ErrorSeverity::Error, file, line, column, message);
+    }
+
+    void reportSemanticWarning(const std::string& file, int line, int column,
+                               const std::string& message) {
+        report(ErrorPhase::Semantic, ErrorSeverity::Warning, file, line, column, message);
+    }
+
     bool hasErrors() const { return errorCount_ > 0; }
     size_t size() const { return count_; }
     size_t errorCount() const { return errorCount_; }
