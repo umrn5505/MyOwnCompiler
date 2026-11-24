@@ -12,6 +12,7 @@ namespace citu {
 // SemanticAnalyzer — Implements ASTVisitor
 // Sub-Phase 4.1: Scope Table Push/Pop & Symbol Registration
 // Sub-Phase 4.2: Type Resolution, Expressions, Assignments & 'auto' Inference
+// Sub-Phase 4.3: Multidimensional Arrays, Structs & 'const' Enforcement
 // ============================================================================
 class SemanticAnalyzer : public ASTVisitor {
 private:
@@ -19,6 +20,7 @@ private:
     ErrorList&  errors_;
     std::string rootFile_;
     bool        suppressNextBlockScope_; // True when FunctionDecl or ForStmt already opened the scope
+    std::string currentStructName_;      // Non-empty while visiting members of a StructDeclNode
 
     void visitBlockSharedScope(BlockNode& block);
     std::string fileForNode(const ASTNode& node) const;
@@ -32,6 +34,15 @@ private:
     static bool isAssignmentCompatible(const std::string& targetType, const std::string& valueType);
     static bool isEqualityComparable(const std::string& lhs, const std::string& rhs);
     bool isKnownTypeName(const std::string& typeName) const;
+
+    // ---- Sub-Phase 4.3 Array, Struct & Const Helpers ----
+    static bool tryEvalConstInt(const ExprNode* expr, int& outValue);
+    bool validateArrayIndexing(const SymbolEntry* sym,
+                               const NodeList<ExprNode*>& indices,
+                               const ASTNode& site);
+    SymbolEntry* resolveStructMember(const std::string& objType,
+                                     const std::string& memberName,
+                                     const ASTNode& site);
 
 public:
     SemanticAnalyzer(ErrorList& errors, const std::string& rootFileName = "");

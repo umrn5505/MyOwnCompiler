@@ -1,4 +1,5 @@
 #include "../../include/semantic/semantic_analyzer.hpp"
+#include <cstdlib>
 #include <sstream>
 
 namespace citu {
@@ -7,7 +8,8 @@ SemanticAnalyzer::SemanticAnalyzer(ErrorList& errors, const std::string& rootFil
     : symtab_(),
       errors_(errors),
       rootFile_(rootFileName),
-      suppressNextBlockScope_(false) {}
+      suppressNextBlockScope_(false),
+      currentStructName_("") {}
 
 void SemanticAnalyzer::analyze(ProgramNode* program) {
     if (program != nullptr) {
@@ -115,6 +117,121 @@ bool SemanticAnalyzer::isKnownTypeName(const std::string& typeName) const {
 }
 
 // ============================================================================
+// Sub-Phase 4.3 Array, Struct & Const Helpers
+// ============================================================================
+
+bool SemanticAnalyzer::tryEvalConstInt(const ExprNode* expr, int& outValue) {
+    if (expr == nullptr) return false;
+
+    if (const auto* lit = dynamic_cast<const LiteralNode*>(expr)) {
+        if (lit->kind == LiteralKind::Int) {
+            outValue = std::atoi(lit->valueText.c_str());
+            return true;
+        }
+        return false;
+    }
+
+    if (const auto* un = dynamic_cast<const UnaryExprNode*>(expr)) {
+        if (un->op == "-") {
+            int inner = 0;
+            if (tryEvalConstInt(un->operand, inner)) {
+                outValue = -inner;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    return false;
+}
+
+bool SemanticAnalyzer::validateArrayIndexing(const SymbolEntry* sym,
+                                             const NodeList<ExprNode*>& indices,
+                                             const ASTNode& site) {
+    if (sym == nullptr) return false;
+    std::string file = fileForNode(site);
+
+    bool isArraySym = (sym->category == SymbolCategory::Array || !sym->dimensions.empty());
+    if (!isArraySym) {
+        errors_.reportSemanticError(file, site.line, site.column,
+                                    "'" + sym->name + "' is not an array and cannot be indexed");
+        return false;
+    }
+
+    bool valid = true;
+    if (indices.size() != sym->dimensions.size()) {
+        errors_.reportSemanticError(
+            file, site.line, site.column,
+            "array '" + sym->name + "' expects " + std::to_string(sym->dimensions.size()) +
+            " dimension index(es), but " + std::to_string(indices.size()) + " were provided");
+        valid = false;
+    }
+
+    for (size_t i = 0; i < indices.size(); ++i) {
+        const ExprNode* idxExpr = indices[i];
+        if (idxExpr == nullptr) continue;
+
+        const std::string& idxType = idxExpr->resolvedType;
+        if (!isErrorType(idxType) && idxType != "int") {
+            errors_.reportSemanticError(
+                file, idxExpr->line, idxExpr->column,
+                "array index " + std::to_string(i) + " for '" + sym->name +
+                "' must have type 'int', got '" + idxType + "'");
+            valid = false;
+            continue;
+        }
+
+        // Compile-time bounds check for constant integer indices (Spec Section B.6 & 4.4)
+        if (i < sym->dimensions.size()) {
+            int constIdx = 0;
+            if (tryEvalConstInt(idxExpr, constIdx)) {
+                int dimSize = sym->dimensions[i];
+                if (constIdx < 0 || constIdx >= dimSize) {
+                    errors_.reportSemanticError(
+                        file, idxExpr->line, idxExpr->column,
+                        "array index " + std::to_string(constIdx) +
+                        " out of bounds for dimension " + std::to_string(i) +
+                        " of '" + sym->name + "' (valid range: 0.." +
+                        std::to_string(dimSize - 1) + ")");
+                    valid = false;
+                }
+            }
+        }
+    }
+
+    return valid;
+}
+
+SymbolEntry* SemanticAnalyzer::resolveStructMember(const std::string& objType,
+                                                   const std::string& memberName,
+                                                   const ASTNode& site) {
+    if (isErrorType(objType)) return nullptr;
+    std::string file = fileForNode(site);
+
+    SymbolEntry* stSym = (symtab_.globalScope() != nullptr)
+                             ? symtab_.globalScope()->lookupLocal(objType)
+                             : nullptr;
+    if (stSym == nullptr || stSym->category != SymbolCategory::StructType ||
+        stSym->memberScope == nullptr) {
+        errors_.reportSemanticError(
+            file, site.line, site.column,
+            "cannot access member '" + memberName + "' on non-struct type '" + objType + "'");
+        return nullptr;
+    }
+
+    SymbolEntry* memSym = stSym->memberScope->lookupLocal(memberName);
+    if (memSym == nullptr) {
+        errors_.reportSemanticError(
+            file, site.line, site.column,
+            "struct '" + objType + "' has no member named '" + memberName + "'");
+        return nullptr;
+    }
+
+    memSym->isReferenced = true;
+    return memSym;
+}
+
+// ============================================================================
 // Program & Top-Level Declarations
 // ============================================================================
 
@@ -134,21 +251,25 @@ void SemanticAnalyzer::visit(PreprocessorDirectiveNode& node) {
 
 void SemanticAnalyzer::visit(StructDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
+    std::string file = fileForNode(node);
 
     SymbolEntry entry;
     entry.name = node.name;
     entry.category = SymbolCategory::StructType;
     entry.dataType = "struct " + node.name;
-    entry.file = fileForNode(node);
+    entry.file = file;
     entry.declarationLine = node.line;
     entry.declarationCol = node.column;
     entry.memoryOffset = -1;
 
     // Enter a dedicated member scope for the struct's fields
     ScopeTable* memberScope = symtab_.enterScope("struct:" + node.name, false);
+    std::string prevStruct = currentStructName_;
+    currentStructName_ = node.name;
     for (size_t i = 0; i < node.members.size(); ++i) {
         node.members[i]->accept(*this);
     }
+    currentStructName_ = prevStruct;
     int totalStructBytes = memberScope->frameSize();
     symtab_.exitScope();
 
@@ -156,7 +277,7 @@ void SemanticAnalyzer::visit(StructDeclNode& node) {
     entry.byteSize = totalStructBytes;
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(entry.file, node.line, node.column,
+        errors_.reportSemanticError(file, node.line, node.column,
                                     "redeclaration of struct '" + node.name + "'");
     } else {
         node.symbol = symtab_.lookupLocal(node.name);
@@ -262,7 +383,7 @@ void SemanticAnalyzer::visit(FunctionDeclNode& node) {
 }
 
 // ============================================================================
-// Blocks, Variable Declarations & 'auto' Type Inference
+// Blocks, Variable Declarations, Arrays & Struct Members
 // ============================================================================
 
 void SemanticAnalyzer::visit(BlockNode& node) {
@@ -287,6 +408,14 @@ void SemanticAnalyzer::visit(BlockNode& node) {
 void SemanticAnalyzer::visit(VarDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
     std::string file = fileForNode(node);
+    bool inStruct = !currentStructName_.empty();
+
+    // Sub-Phase 4.3: Enforce immediate initialization for 'const' variables
+    if (node.isConst && node.initializer == nullptr) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "const variable '" + node.name +
+                                    "' must be initialized at declaration");
+    }
 
     // 1. Evaluate RHS initializer expression first (if present)
     std::string initType = "";
@@ -295,7 +424,7 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
         initType = node.initializer->resolvedType;
     }
 
-    // 2. Resolve variable data type (including 'auto' inference)
+    // 2. Resolve variable data type (including 'auto' inference & struct self-containment check)
     std::string effectiveType = node.typeName;
     if (node.isAuto) {
         if (node.initializer == nullptr || isErrorType(initType)) {
@@ -309,14 +438,18 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
             effectiveType = initType;
         }
     } else {
-        // Explicit type declaration: verify type exists
-        if (!isKnownTypeName(node.typeName)) {
+        if (inStruct && node.typeName == currentStructName_) {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "struct '" + currentStructName_ +
+                                        "' cannot contain itself by value (member '" +
+                                        node.name + "')");
+            effectiveType = "error";
+        } else if (!isKnownTypeName(node.typeName)) {
             errors_.reportSemanticError(file, node.line, node.column,
                                         "unknown data type '" + node.typeName +
                                         "' in declaration of '" + node.name + "'");
             effectiveType = "error";
         } else if (node.initializer != nullptr && !isErrorType(initType)) {
-            // Check initializer type compatibility with declared type
             if (!isAssignmentCompatible(node.typeName, initType)) {
                 errors_.reportSemanticError(
                     file, node.line, node.column,
@@ -329,17 +462,19 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
 
     node.resolvedType = effectiveType;
 
-    // 3. Compute frame offset and insert into current ScopeTable
+    // 3. Compute frame/member offset and insert into current ScopeTable
     int byteSize = isErrorType(effectiveType) ? 4 : symtab_.typeSizeInBytes(effectiveType);
     int offset = -1;
     bool isGlobal = (symtab_.currentScope() == symtab_.globalScope());
-    if (!node.isStatic && !isGlobal) {
+    if (inStruct) {
+        offset = symtab_.currentScope()->allocateOffset(byteSize);
+    } else if (!node.isStatic && !isGlobal) {
         offset = symtab_.allocateFrameOffset(byteSize);
     }
 
     SymbolEntry entry;
     entry.name = node.name;
-    entry.category = SymbolCategory::Variable;
+    entry.category = inStruct ? SymbolCategory::Member : SymbolCategory::Variable;
     entry.dataType = isErrorType(effectiveType) ? "int" : effectiveType;
     entry.isConst = node.isConst;
     entry.isStatic = node.isStatic;
@@ -350,9 +485,15 @@ void SemanticAnalyzer::visit(VarDeclNode& node) {
     entry.memoryOffset = offset;
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(file, node.line, node.column,
-                                    "redeclaration of variable '" + node.name +
-                                    "' in the same scope");
+        if (inStruct) {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "duplicate member '" + node.name +
+                                        "' in struct '" + currentStructName_ + "'");
+        } else {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "redeclaration of variable '" + node.name +
+                                        "' in the same scope");
+        }
     } else {
         node.symbol = symtab_.lookupLocal(node.name);
     }
@@ -362,8 +503,14 @@ void SemanticAnalyzer::visit(ArrayDeclNode& node) {
     node.scopeId = symtab_.currentScopeId();
     node.resolvedType = node.typeName;
     std::string file = fileForNode(node);
+    bool inStruct = !currentStructName_.empty();
 
-    if (!isKnownTypeName(node.typeName)) {
+    if (inStruct && node.typeName == currentStructName_) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "struct '" + currentStructName_ +
+                                    "' cannot contain an array of itself by value (member '" +
+                                    node.name + "')");
+    } else if (!isKnownTypeName(node.typeName)) {
         errors_.reportSemanticError(file, node.line, node.column,
                                     "unknown element type '" + node.typeName +
                                     "' for array '" + node.name + "'");
@@ -372,18 +519,26 @@ void SemanticAnalyzer::visit(ArrayDeclNode& node) {
     int elemSize = symtab_.typeSizeInBytes(node.typeName);
     int totalBytes = elemSize;
     for (size_t i = 0; i < node.dims.size(); ++i) {
-        totalBytes *= node.dims[i];
+        if (node.dims[i] <= 0) {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "array '" + node.name + "' dimension " +
+                                        std::to_string(i) + " must be positive");
+        } else {
+            totalBytes *= node.dims[i];
+        }
     }
 
     int offset = -1;
     bool isGlobal = (symtab_.currentScope() == symtab_.globalScope());
-    if (!node.isStatic && !isGlobal) {
+    if (inStruct) {
+        offset = symtab_.currentScope()->allocateOffset(totalBytes);
+    } else if (!node.isStatic && !isGlobal) {
         offset = symtab_.allocateFrameOffset(totalBytes);
     }
 
     SymbolEntry entry;
     entry.name = node.name;
-    entry.category = SymbolCategory::Array;
+    entry.category = inStruct ? SymbolCategory::Member : SymbolCategory::Array;
     entry.dataType = node.typeName;
     entry.dimensions = node.dims;
     entry.isConst = false;
@@ -395,9 +550,15 @@ void SemanticAnalyzer::visit(ArrayDeclNode& node) {
     entry.memoryOffset = offset;
 
     if (!symtab_.insert(entry)) {
-        errors_.reportSemanticError(file, node.line, node.column,
-                                    "redeclaration of array '" + node.name +
-                                    "' in the same scope");
+        if (inStruct) {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "duplicate member '" + node.name +
+                                        "' in struct '" + currentStructName_ + "'");
+        } else {
+            errors_.reportSemanticError(file, node.line, node.column,
+                                        "redeclaration of array '" + node.name +
+                                        "' in the same scope");
+        }
     } else {
         node.symbol = symtab_.lookupLocal(node.name);
     }
@@ -421,6 +582,18 @@ void SemanticAnalyzer::visit(AssignStmtNode& node) {
     if (node.target == nullptr) return;
     const std::string& targetType = node.target->resolvedType;
     if (isErrorType(targetType)) return;
+
+    // Sub-Phase 4.3: Reject mutating any const variable or const parameter
+    SymbolEntry* baseSym = symtab_.lookup(node.target->baseName);
+    bool isTargetConst = (baseSym != nullptr && baseSym->isConst) ||
+                         (node.target->symbol != nullptr && node.target->symbol->isConst);
+    if (isTargetConst) {
+        errors_.reportSemanticError(
+            file, node.line, node.column,
+            "cannot modify const variable '" + node.target->baseName + "'");
+        node.resolvedType = "error";
+        return;
+    }
 
     // 1. Increment / Decrement (i++, ++i, i--, --i)
     if (node.op == "++" || node.op == "--") {
@@ -579,18 +752,38 @@ void SemanticAnalyzer::visit(IOStmtNode& node) {
         }
     } else if (node.inputTarget != nullptr) {
         node.inputTarget->accept(*this);
+        if (isErrorType(node.inputTarget->resolvedType)) return;
+
+        // Sub-Phase 4.3: Reject input() into a const target
+        SymbolEntry* baseSym = symtab_.lookup(node.inputTarget->baseName);
+        bool isTargetConst = (baseSym != nullptr && baseSym->isConst) ||
+                             (node.inputTarget->symbol != nullptr && node.inputTarget->symbol->isConst);
+        if (isTargetConst) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "cannot read into const variable '" + node.inputTarget->baseName +
+                "' via 'input()'");
+            return;
+        }
+
+        // Reject input() directly into a whole struct instead of a primitive member
+        if (!isPrimitiveType(node.inputTarget->resolvedType)) {
+            errors_.reportSemanticError(
+                file, node.line, node.column,
+                "cannot read directly into non-primitive type '" +
+                node.inputTarget->resolvedType + "' via 'input()'");
+        }
     }
 }
 
 // ============================================================================
-// Sub-Phase 4.2 Expression Type Checking & Resolution
+// Expression Type Checking, Multidimensional Arrays & Struct Member Access
 // ============================================================================
 
 void SemanticAnalyzer::visit(FuncCallNode& node) {
     node.scopeId = symtab_.currentScopeId();
     std::string file = fileForNode(node);
 
-    // Evaluate all argument expressions first
     for (size_t i = 0; i < node.args.size(); ++i) {
         node.args[i]->accept(*this);
     }
@@ -615,7 +808,6 @@ void SemanticAnalyzer::visit(FuncCallNode& node) {
     node.symbol = sym;
     node.resolvedType = sym->returnType;
 
-    // Validate argument count
     if (node.args.size() != sym->paramTypes.size()) {
         errors_.reportSemanticError(
             file, node.line, node.column,
@@ -625,7 +817,6 @@ void SemanticAnalyzer::visit(FuncCallNode& node) {
         return;
     }
 
-    // Validate argument types
     for (size_t i = 0; i < node.args.size(); ++i) {
         const std::string& expectedType = sym->paramTypes[i];
         const std::string& actualType = node.args[i]->resolvedType;
@@ -664,22 +855,66 @@ void SemanticAnalyzer::visit(LValueNode& node) {
     }
 
     sym->isReferenced = true;
-    node.symbol = sym;
+    SymbolEntry* activeSym = sym;
     std::string currentType = sym->dataType;
 
-    // Resolve struct member chain if present (expanded further in Sub-Phase 4.3)
-    if (!node.memberChain.empty() && symtab_.globalScope() != nullptr) {
-        for (size_t i = 0; i < node.memberChain.size(); ++i) {
-            SymbolEntry* stSym = symtab_.globalScope()->lookupLocal(currentType);
-            if (stSym != nullptr && stSym->memberScope != nullptr) {
-                SymbolEntry* memSym = stSym->memberScope->lookupLocal(node.memberChain[i]);
-                if (memSym != nullptr) {
-                    currentType = memSym->dataType;
-                }
+    // Case 1: Array indexing on base variable (e.g. grid[r][c] or shelf[i].price)
+    bool baseIsArray = (sym->category == SymbolCategory::Array || !sym->dimensions.empty());
+    if (node.isArrayAccess()) {
+        if (baseIsArray) {
+            if (!validateArrayIndexing(sym, node.indices, node)) {
+                node.resolvedType = "error";
+                return;
             }
+        } else if (!node.isMemberAccess()) {
+            // Indexing a non-array scalar (e.g. x[0] = 1;)
+            validateArrayIndexing(sym, node.indices, node);
+            node.resolvedType = "error";
+            return;
+        }
+    } else if (baseIsArray) {
+        // Bare array used on LHS without indexing (e.g. grid = 5;)
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "cannot assign to bare array '" + node.baseName +
+                                    "' without subscript indexing");
+        node.resolvedType = "error";
+        return;
+    }
+
+    // Case 2: Struct dot-operator member chain (e.g. laptop.price or box.inner.val)
+    if (node.isMemberAccess()) {
+        for (size_t i = 0; i < node.memberChain.size(); ++i) {
+            SymbolEntry* memSym = resolveStructMember(currentType, node.memberChain[i], node);
+            if (memSym == nullptr) {
+                node.resolvedType = "error";
+                return;
+            }
+            activeSym = memSym;
+            currentType = memSym->dataType;
+        }
+
+        // If the final member itself is an array field (e.g. sensor.readings[0] = 5;)
+        bool memIsArray = !activeSym->dimensions.empty();
+        if (memIsArray && !baseIsArray) {
+            if (!node.isArrayAccess()) {
+                errors_.reportSemanticError(file, node.line, node.column,
+                                            "cannot assign to bare array member '" +
+                                            activeSym->name + "' without subscript indexing");
+                node.resolvedType = "error";
+                return;
+            }
+            if (!validateArrayIndexing(activeSym, node.indices, node)) {
+                node.resolvedType = "error";
+                return;
+            }
+        } else if (!memIsArray && !baseIsArray && node.isArrayAccess()) {
+            validateArrayIndexing(activeSym, node.indices, node);
+            node.resolvedType = "error";
+            return;
         }
     }
 
+    node.symbol = activeSym;
     node.resolvedType = currentType;
 }
 
@@ -706,7 +941,6 @@ void SemanticAnalyzer::visit(BinaryExprNode& node) {
     node.isConstantExpr = (node.left->isConstantExpr && node.right->isConstantExpr);
     const std::string& op = node.op;
 
-    // 1. Arithmetic operators: +, -, *, /
     if (op == "+" || op == "-" || op == "*" || op == "/") {
         if (!isNumericType(lType) || !isNumericType(rType)) {
             errors_.reportSemanticError(
@@ -720,7 +954,6 @@ void SemanticAnalyzer::visit(BinaryExprNode& node) {
         return;
     }
 
-    // 2. Modulo operator: % (strictly int operands per Spec Section B.6)
     if (op == "%") {
         bool lhsInt = (lType == "int" || lType == "char");
         bool rhsInt = (rType == "int" || rType == "char");
@@ -736,7 +969,6 @@ void SemanticAnalyzer::visit(BinaryExprNode& node) {
         return;
     }
 
-    // 3. Relational operators: <, >, <=, >=
     if (op == "<" || op == ">" || op == "<=" || op == ">=") {
         if (!isNumericType(lType) || !isNumericType(rType)) {
             errors_.reportSemanticError(
@@ -750,7 +982,6 @@ void SemanticAnalyzer::visit(BinaryExprNode& node) {
         return;
     }
 
-    // 4. Equality operators: ==, !=
     if (op == "==" || op == "!=") {
         if (!isEqualityComparable(lType, rType)) {
             errors_.reportSemanticError(
@@ -764,7 +995,6 @@ void SemanticAnalyzer::visit(BinaryExprNode& node) {
         return;
     }
 
-    // 5. Logical operators: && / and, || / or
     if (op == "&&" || op == "and" || op == "||" || op == "or") {
         if (lType != "bool" || rType != "bool") {
             errors_.reportSemanticError(
@@ -860,6 +1090,15 @@ void SemanticAnalyzer::visit(IdentifierExprNode& node) {
         return;
     }
 
+    // Sub-Phase 4.3: Reject using a bare array name without subscript indexing
+    if (sym->category == SymbolCategory::Array) {
+        errors_.reportSemanticError(file, node.line, node.column,
+                                    "cannot use bare array '" + node.name +
+                                    "' as a scalar value without subscript indexing");
+        node.resolvedType = "error";
+        return;
+    }
+
     sym->isReferenced = true;
     node.symbol = sym;
     node.resolvedType = sym->dataType;
@@ -882,28 +1121,37 @@ void SemanticAnalyzer::visit(ArrayAccessExprNode& node) {
     }
 
     sym->isReferenced = true;
+    if (!validateArrayIndexing(sym, node.indices, node)) {
+        node.resolvedType = "error";
+        return;
+    }
+
     node.symbol = sym;
     node.resolvedType = sym->dataType;
 }
 
 void SemanticAnalyzer::visit(MemberAccessExprNode& node) {
     node.scopeId = symtab_.currentScopeId();
-    if (node.object != nullptr) {
-        node.object->accept(*this);
-        const std::string& objType = node.object->resolvedType;
-        if (!isErrorType(objType) && symtab_.globalScope() != nullptr) {
-            SymbolEntry* stSym = symtab_.globalScope()->lookupLocal(objType);
-            if (stSym != nullptr && stSym->memberScope != nullptr) {
-                SymbolEntry* memSym = stSym->memberScope->lookupLocal(node.memberName);
-                if (memSym != nullptr) {
-                    node.symbol = memSym;
-                    node.resolvedType = memSym->dataType;
-                    return;
-                }
-            }
-        }
+    if (node.object == nullptr) {
+        node.resolvedType = "error";
+        return;
     }
-    node.resolvedType = "error";
+
+    node.object->accept(*this);
+    const std::string& objType = node.object->resolvedType;
+    if (isErrorType(objType)) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    SymbolEntry* memSym = resolveStructMember(objType, node.memberName, node);
+    if (memSym == nullptr) {
+        node.resolvedType = "error";
+        return;
+    }
+
+    node.symbol = memSym;
+    node.resolvedType = memSym->dataType;
 }
 
 } // namespace citu
