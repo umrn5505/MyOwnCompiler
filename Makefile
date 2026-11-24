@@ -73,4 +73,4 @@ examples: $(BIN_CLI)
 clean:
 	rm -rf $(BIN_CLI) $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4) \
 	       $(BIN_QA_P2) $(BIN_QA_P3) $(BIN_QA_P4) *.dSYM \
-	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast
+	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast examples/*.symtab

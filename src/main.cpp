@@ -5,6 +5,8 @@
 #include "../include/parser/ast.hpp"
 #include "../include/parser/parse_tree.hpp"
 #include "../include/parser/parser.hpp"
+#include "../include/semantic/semantic_analyzer.hpp"
+#include "../include/semantic/symbol_table.hpp"
 
 #include <iostream>
 #include <string>
@@ -29,18 +31,20 @@ std::string getFileName(const std::string& path) {
 }
 
 void printUsage(const char* progName) {
-    std::cout << "Citu Compiler — Phase 3 (Preprocessor, Lexer & Syntax Analyzer)\n"
+    std::cout << "Citu Compiler — Phase 4 (Preprocessor, Lexer, Parser & Semantic Analyzer)\n"
               << "Usage:\n"
               << "  " << progName << " <source.citu> [options]\n\n"
               << "Options:\n"
-              << "  --emit-all         Emit .prep, .tokens, .parsetree, and .ast (default)\n"
+              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, and .symtab (default)\n"
               << "  --emit-prep        Emit <stem>.prep\n"
               << "  --emit-tokens      Emit <stem>.tokens\n"
               << "  --emit-parsetree   Emit <stem>.parsetree\n"
               << "  --emit-ast         Emit <stem>.ast\n"
+              << "  --emit-symtab      Emit <stem>.symtab (runs Semantic Analyzer)\n"
               << "  --prep-only        Run Preprocessor only and emit <stem>.prep\n"
               << "  --print-tokens     Print the formatted token table to stdout\n"
               << "  --print-ast        Print the formatted AST to stdout\n"
+              << "  --print-symtab     Print the formatted scoped symbol table to stdout\n"
               << "  -o <prefix>        Custom output stem/path prefix\n"
               << "  --help, -h         Display this help message\n";
 }
@@ -60,9 +64,11 @@ int main(int argc, char* argv[]) {
     bool emitTokens = false;
     bool emitParseTree = false;
     bool emitAst = false;
+    bool emitSymtab = false;
     bool prepOnly = false;
     bool printTokens = false;
     bool printAst = false;
+    bool printSymtab = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -71,7 +77,7 @@ int main(int argc, char* argv[]) {
             return 0;
         } else if (arg == "--emit-all") {
             explicitEmitFlag = true;
-            emitPrep = emitTokens = emitParseTree = emitAst = true;
+            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = true;
         } else if (arg == "--emit-prep") {
             explicitEmitFlag = true;
             emitPrep = true;
@@ -84,6 +90,9 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--emit-ast") {
             explicitEmitFlag = true;
             emitAst = true;
+        } else if (arg == "--emit-symtab") {
+            explicitEmitFlag = true;
+            emitSymtab = true;
         } else if (arg == "--prep-only") {
             prepOnly = true;
             explicitEmitFlag = true;
@@ -92,6 +101,8 @@ int main(int argc, char* argv[]) {
             printTokens = true;
         } else if (arg == "--print-ast") {
             printAst = true;
+        } else if (arg == "--print-symtab") {
+            printSymtab = true;
         } else if (arg == "-o" && i + 1 < argc) {
             outputStem = getStemPath(argv[++i]);
         } else if (!arg.empty() && arg[0] == '-') {
@@ -109,7 +120,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (!explicitEmitFlag) {
-        emitPrep = emitTokens = emitParseTree = emitAst = true;
+        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = true;
     }
 
     if (outputStem.empty()) {
@@ -120,6 +131,7 @@ int main(int argc, char* argv[]) {
     std::string tokensPath = outputStem + ".tokens";
     std::string parseTreePath = outputStem + ".parsetree";
     std::string astPath = outputStem + ".ast";
+    std::string symtabPath = outputStem + ".symtab";
     std::string displayName = getFileName(inputPath);
 
     citu::ErrorList errors;
@@ -136,7 +148,7 @@ int main(int argc, char* argv[]) {
             errors.printAll(std::cerr);
             return 1;
         }
-        std::cout << "[Phase 3] Preprocessed '" << inputPath << "' -> '" << prepPath << "'\n";
+        std::cout << "[Phase 4] Preprocessed '" << inputPath << "' -> '" << prepPath << "'\n";
         return 0;
     }
 
@@ -150,14 +162,30 @@ int main(int argc, char* argv[]) {
         std::cout << citu::Lexer::formatTokensTable(stream, displayName, errors);
     }
 
-    // Stage 3: Syntax Analyzer (Parser -> ParseTree + AST)
-    if (emitParseTree || emitAst || printAst) {
+    // Stage 3 & Stage 4: Syntax Analyzer -> Semantic Analyzer
+    bool needParser = (emitParseTree || emitAst || printAst || emitSymtab || printSymtab);
+    if (needParser) {
         citu::Parser parser(stream, errors, displayName);
         citu::ParseResult result = parser.parse();
 
         if (emitParseTree && result.parseTree != nullptr) {
             citu::ParseTreeNode::writeToFile(result.parseTree, displayName, parseTreePath, errors);
         }
+
+        // Stage 4: Semantic Analysis & Scoped Symbol Table
+        if ((emitSymtab || printSymtab) && !errors.hasErrors() && result.ast != nullptr) {
+            citu::SemanticAnalyzer semantic(errors, displayName);
+            semantic.analyze(result.ast);
+
+            if (emitSymtab) {
+                semantic.symbolTable().writeSymtabFile(displayName, symtabPath, errors);
+            }
+            if (printSymtab) {
+                std::cout << semantic.symbolTable().formatSymtab(displayName, errors);
+            }
+        }
+
+        // Write AST after semantic pass so resolved types and scope IDs can be inspected if desired
         if (emitAst && result.ast != nullptr) {
             citu::ProgramNode::writeToFile(result.ast, displayName, astPath, errors);
         }
@@ -166,17 +194,23 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    if (errors.hasErrors()) {
+    if (errors.size() > 0) {
         errors.printAll(std::cerr);
-        std::cerr << "[Phase 3] Compilation stopped with " << errors.errorCount() << " error(s).\n";
+    }
+
+    if (errors.hasErrors()) {
+        std::cerr << "[Phase 4] Compilation stopped with " << errors.errorCount()
+                  << " error(s) and " << errors.warningCount() << " warning(s).\n";
         return 1;
     }
 
-    std::cout << "[Phase 3] Success: '" << inputPath << "' -> "
+    std::cout << "[Phase 4] Success: '" << inputPath << "' -> "
               << (emitPrep ? "'" + prepPath + "' " : "")
               << (emitTokens ? "'" + tokensPath + "' " : "")
               << (emitParseTree ? "'" + parseTreePath + "' " : "")
               << (emitAst ? "'" + astPath + "' " : "")
-              << "(" << stream.size() << " tokens, 0 errors)\n";
+              << (emitSymtab ? "'" + symtabPath + "' " : "")
+              << "(" << stream.size() << " tokens, 0 errors, "
+              << errors.warningCount() << " warnings)\n";
     return 0;
 }

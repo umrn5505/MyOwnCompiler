@@ -26,27 +26,28 @@ int main() {
 }
 ```
 
-## Current Status: Phase 3 Complete (Syntax Analyzer, Parse Tree & AST)
+## Current Status: Phase 4 Complete (Semantic Analyzer & Scoped Symbol Table)
 
-We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor & Lexical Analyzer)**, and **Phase 3 (Syntax Analyzer / Recursive Descent Parser)**:
+We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor & Lexical Analyzer)**, **Phase 3 (Syntax Analyzer / Recursive Descent Parser)**, and **Phase 4 (Semantic Analyzer & Scoped Symbol Table)**:
 
 - **[doc/Citu_Compiler_Specification.md](doc/Citu_Compiler_Specification.md)** — Complete all-in-one master specification.
 - **[doc/Code_Examples.md](doc/Code_Examples.md)** & **[doc/examples/](doc/examples/)** — Three sample Citu programs (`01_grade_calculator.citu`, `02_matrix_sensor_stats.citu`, `03_inventory_struct.citu`) and the `io.citu` helper module.
 - **[doc/Language_Grammar.md](doc/Language_Grammar.md)** — Lexical rules, token regular expressions, syntax rules, and Context-Free Grammar in EBNF.
 - **[doc/Language_Specification.md](doc/Language_Specification.md)** — 8-phase compiler roadmap, custom C++ data structures, and intermediate file formats (`.prep` through `.exe`).
 - **[doc/Phase3_Parser_and_AST_Design.md](doc/Phase3_Parser_and_AST_Design.md)** — Phase 3 modular architecture, Recursive Descent Parser rules, custom `NodeList<T>` & `ASTVisitor` forward-pass design, and `.parsetree` / `.ast` formats.
+- **[doc/Phase4_Semantic_Analyzer_Design.md](doc/Phase4_Semantic_Analyzer_Design.md)** — Phase 4 custom `ScopeTable` / `SymbolTable`, type checking, `auto` inference, multidimensional array & struct validation, `const` immutability, control-flow checks, and `.symtab` emitter.
 
-## Quick Start (Build & Run Phase 3)
+## Quick Start (Build & Run Phase 4)
 
 ```bash
 # Build the Citu compiler CLI (./citu)
 make build
 
-# Run the compiler on a .citu file (emits .prep, .tokens, .parsetree, and .ast)
+# Run the full Phase 1-4 pipeline (emits .prep, .tokens, .parsetree, .ast, and .symtab)
 ./citu examples/01_grade_calculator.citu --emit-all
 
-# Or emit only specific intermediate files
-./citu examples/02_matrix_sensor_stats.citu --emit-parsetree --emit-ast
+# Emit or inspect only the scoped symbol table
+./citu examples/02_matrix_sensor_stats.citu --emit-symtab --print-symtab
 
 # Run the pipeline across all 3 sample programs at once
 make examples
@@ -58,9 +59,9 @@ make examples
 |---|---|---|
 | 1 | Language specification & architecture design | ✅ Complete |
 | 2 | Preprocessor + Lexical Analyzer (`.prep` & `.tokens`) | ✅ Complete |
-| 3 | Syntax Analyzer / Parser (`.parsetree` & `.ast`) | 🟢 Complete |
-| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | ⏳ Next phase |
-| 5 | Intermediate Code Generator (Three-Address Code `.ir`) | ⏳ Planned |
+| 3 | Syntax Analyzer / Parser (`.parsetree` & `.ast`) | ✅ Complete |
+| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | 🟢 Complete (Sub-Phases 4.1 – 4.4) |
+| 5 | Intermediate Code Generator (Three-Address Code `.ir`) | ⏳ Next phase |
 | 6 | Machine-Independent Optimizer (`.opt.ir`) | ⏳ Planned |
 | 7 | Hardware Optimizer + Target Code Generator (`.opt.s`, `.o`) | ⏳ Planned |
 | 8 | Linker (`.exe`) | ⏳ Planned |
@@ -72,7 +73,7 @@ program.citu
    │  Preprocessor        -> program.prep               [Implemented: Phase 2]
    │  Lexer               -> program.tokens             [Implemented: Phase 2]
    │  Parser              -> program.parsetree, .ast    [Implemented: Phase 3]
-   │  Semantic Analyzer   -> program.symtab             [Planned: Phase 4]
+   │  Semantic Analyzer   -> program.symtab             [Implemented: Phase 4]
    │  IR Generator        -> program.ir                 [Planned: Phase 5]
    │  IR Optimizer        -> program.opt.ir             [Planned: Phase 6]
    │  Code Generator      -> program.opt.s, program.o   [Planned: Phase 7]
@@ -93,10 +94,13 @@ MyOwnCompiler/
 │   ├── lexer/
 │   │   ├── preprocessor.hpp               Preprocessor & custom MacroTable declarations
 │   │   └── lexer.hpp                      Lexer (DFA scanner) & .tokens table formatter
-│   └── parser/
-│       ├── parse_tree.hpp                 Concrete ParseTreeNode & .parsetree serializer
-│       ├── ast.hpp                        Polymorphic ASTNode hierarchy & ASTVisitor interface
-│       └── parser.hpp                     Recursive Descent Parser & ParseResult
+│   ├── parser/
+│   │   ├── parse_tree.hpp                 Concrete ParseTreeNode & .parsetree serializer
+│   │   ├── ast.hpp                        Polymorphic ASTNode hierarchy & ASTVisitor interface
+│   │   └── parser.hpp                     Recursive Descent Parser & ParseResult
+│   └── semantic/
+│       ├── symbol_table.hpp               SymbolEntry, custom ScopeTable & SymbolTable (.symtab)
+│       └── semantic_analyzer.hpp          SemanticAnalyzer (ASTVisitor) declarations
 ├── src/
 │   ├── lexer/
 │   │   ├── preprocessor.cpp               comment stripping, #include, #define, #line emission
@@ -105,12 +109,15 @@ MyOwnCompiler/
 │   │   ├── parse_tree.cpp                 concrete syntax tree formatting & .parsetree writer
 │   │   ├── ast.cpp                        ASTPrintVisitor & .ast file writer
 │   │   └── parser.cpp                     recursive descent parser & panic-mode error recovery
-│   └── main.cpp                           unified CLI driver (--emit-prep/tokens/parsetree/ast/all)
+│   ├── semantic/
+│   │   ├── symbol_table.cpp               custom FNV-1a hash scopes, offsets & .symtab writer
+│   │   └── semantic_analyzer.cpp          type checking, auto, arrays, structs, const, control flow
+│   └── main.cpp                           unified CLI driver (--emit-prep/tokens/parsetree/ast/symtab/all)
 ├── examples/
 │   ├── io.citu                            helper module prototypes
-│   ├── 01_grade_calculator.citu           Example 1 (+ .prep, .tokens, .parsetree, .ast)
-│   ├── 02_matrix_sensor_stats.citu        Example 2 (+ .prep, .tokens, .parsetree, .ast)
-│   └── 03_inventory_struct.citu           Example 3 (+ .prep, .tokens, .parsetree, .ast)
+│   ├── 01_grade_calculator.citu           Example 1 (+ .prep, .tokens, .parsetree, .ast, .symtab)
+│   ├── 02_matrix_sensor_stats.citu        Example 2 (+ .prep, .tokens, .parsetree, .ast, .symtab)
+│   └── 03_inventory_struct.citu           Example 3 (+ .prep, .tokens, .parsetree, .ast, .symtab)
 ├── tests/        (.gitkeep)               test suite directory
 └── doc/
     ├── Citu_Compiler_Specification.md     master specification (all-in-one)
@@ -118,5 +125,6 @@ MyOwnCompiler/
     ├── Language_Grammar.md                lexical rules, token regexes & EBNF grammar
     ├── Language_Specification.md          roadmap, C++ data structures & file formats
     ├── Phase3_Parser_and_AST_Design.md    Phase 3 Parser, ParseTree & forward-pass AST design
+    ├── Phase4_Semantic_Analyzer_Design.md Phase 4 Semantic Analyzer, SymbolTable & .symtab design
     └── examples/                          reference copy of the 3 sample Citu programs
 ```

@@ -1,0 +1,22 @@
+# Citu symbol table - 01_grade_calculator.citu
+# scopes: 0 (global), 1 (addBonus <- 0), 2 (if@12 <- 1), 3 (main <- 0), 4 (if@34 <- 3), 5 (elseif@36 <- 3), 6 (elseif@38 <- 3), 7 (else@40 <- 3), 8 (case@46 <- 3), 9 (case@49 <- 3), 10 (case@52 <- 3), 11 (default@55 <- 3)
+#
+ScopeID | Parent | Name         | Category | Type         | Dimensions | Const | Static | Line      | Offset
+--------+--------+--------------+----------+--------------+------------+-------+--------+-----------+-------
+0       | -      | printLine    | function | void(string) | -          | no    | no     | io.citu:2 | -
+0       | -      | printDivider | function | void()       | -          | no    | no     | io.citu:3 | -
+0       | -      | addBonus     | function | int(int,int) | -          | no    | no     | 10        | -
+0       | -      | main         | function | int()        | -          | no    | no     | 18        | -
+1       | 0      | marks        | param    | int          | -          | no    | no     | 10        | 0
+1       | 0      | bonus        | param    | int          | -          | no    | no     | 10        | 4
+1       | 0      | total        | variable | int          | -          | no    | no     | 11        | 8
+3       | 0      | BONUS        | variable | int          | -          | yes   | no     | 19        | 0
+3       | 0      | marks        | variable | int          | -          | no    | no     | 20        | 4
+3       | 0      | attendance   | variable | int          | -          | no    | no     | 21        | 8
+3       | 0      | grade        | variable | char         | -          | no    | no     | 22        | 12
+3       | 0      | finalMarks   | variable | int          | -          | no    | no     | 30        | 13
+3       | 0      | passed       | variable | bool         | -          | no    | no     | 31        | 17
+#
+# scope 1 (addBonus) frame size: 12 bytes
+# scope 3 (main) frame size: 18 bytes
+# 0 errors, 0 warnings

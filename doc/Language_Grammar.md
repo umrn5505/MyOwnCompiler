@@ -1,6 +1,6 @@
 # Citu Language Grammar (Phase 1 Requirement 2)
 
-> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · **Language Grammar** · [Language & Compiler Specification](Language_Specification.md)
+> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · **Language Grammar** · [Language & Compiler Specification](Language_Specification.md) · [Phase 3 Parser & AST Design](Phase3_Parser_and_AST_Design.md) · [Phase 4 Semantic Analyzer Design](Phase4_Semantic_Analyzer_Design.md)
 
 This document defines the **Lexical Rules** (Part A) and the **Syntax Rules & Context-Free Grammar in EBNF** (Part B) for the **Citu** procedural language.
 

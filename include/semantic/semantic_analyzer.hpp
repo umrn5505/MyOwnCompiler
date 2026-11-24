@@ -9,10 +9,11 @@
 namespace citu {
 
 // ============================================================================
-// SemanticAnalyzer — Implements ASTVisitor
+// SemanticAnalyzer — Complete Phase 4 Semantic Analyzer (ASTVisitor)
 // Sub-Phase 4.1: Scope Table Push/Pop & Symbol Registration
 // Sub-Phase 4.2: Type Resolution, Expressions, Assignments & 'auto' Inference
 // Sub-Phase 4.3: Multidimensional Arrays, Structs & 'const' Enforcement
+// Sub-Phase 4.4: Control Flow Validation, Entry Point Check & .symtab Warnings
 // ============================================================================
 class SemanticAnalyzer : public ASTVisitor {
 private:
@@ -21,6 +22,12 @@ private:
     std::string rootFile_;
     bool        suppressNextBlockScope_; // True when FunctionDecl or ForStmt already opened the scope
     std::string currentStructName_;      // Non-empty while visiting members of a StructDeclNode
+
+    // ---- Sub-Phase 4.4 Control Flow Tracking State ----
+    std::string currentFunctionName_;
+    std::string currentFunctionReturnType_;
+    int         loopDepth_;
+    int         switchDepth_;
 
     void visitBlockSharedScope(BlockNode& block);
     std::string fileForNode(const ASTNode& node) const;
@@ -44,11 +51,19 @@ private:
                                      const std::string& memberName,
                                      const ASTNode& site);
 
+    // ---- Sub-Phase 4.4 Control Flow & Post-Pass Verification Helpers ----
+    void requireBoolCondition(const ExprNode* cond, const std::string& constructName,
+                              const ASTNode& site);
+    static bool blockGuaranteesReturn(const BlockNode* block);
+    static bool stmtGuaranteesReturn(const ASTNode* stmt);
+    void checkEntryPoint(const ProgramNode& program);
+    void checkUnusedConstants();
+
 public:
     SemanticAnalyzer(ErrorList& errors, const std::string& rootFileName = "");
     ~SemanticAnalyzer() override = default;
 
-    // Run semantic analysis on the root ProgramNode
+    // Run full semantic analysis on the root ProgramNode
     void analyze(ProgramNode* program);
 
     SymbolTable& symbolTable() { return symtab_; }

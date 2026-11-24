@@ -1,6 +1,6 @@
 # Citu Code Examples (Phase 1 Requirement 1)
 
-> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · **Code Examples** · [Language Grammar](Language_Grammar.md) · [Language & Compiler Specification](Language_Specification.md)
+> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · **Code Examples** · [Language Grammar](Language_Grammar.md) · [Language & Compiler Specification](Language_Specification.md) · [Phase 3 Parser & AST Design](Phase3_Parser_and_AST_Design.md) · [Phase 4 Semantic Analyzer Design](Phase4_Semantic_Analyzer_Design.md)
 
 The three sample programs below follow every Citu rule: **one statement per line**, **one variable per declaration**, and **`{}` on every block**. The raw `.citu` files are also stored inside [`doc/examples/`](examples/):
 

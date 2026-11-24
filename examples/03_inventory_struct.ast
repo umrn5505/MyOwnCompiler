@@ -1,144 +1,144 @@
-Program
-  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+Program scopeId=0
+  FuncDecl name=printLine returns=void prototype=true resolvedType=void scopeId=0 @io.citu:2
     Param name=text type=string
-  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
-  StructDecl name=Item @8
-    VarDecl name=id type=int @9
-    VarDecl name=price type=float @10
-    VarDecl name=quantity type=int @11
-    VarDecl name=inStock type=bool @12
-  FuncDecl name=calculateTotal returns=float @15
-    Param name=unitPrice type=float
-    Param name=qty type=int
-    Block
-      VarDecl name=subtotal type=float @16
-        BinaryOp op="*"
-          Identifier name=unitPrice
-          Identifier name=qty
-      VarDecl name=tax type=float @17
-        BinaryOp op="*"
-          Identifier name=subtotal
-          FloatLiteral value=0.17
-      Return @18
-        BinaryOp op="+"
-          Identifier name=subtotal
-          Identifier name=tax
-  FuncDecl name=main returns=int @21
-    Block
-      VarDecl name=laptop type=Item @22
-      Assign op="=" @23
-        MemberAccess target=laptop.id
-        IntLiteral value=101
-      Assign op="=" @24
-        MemberAccess target=laptop.price
-        FloatLiteral value=85000.0
-      Assign op="=" @25
-        MemberAccess target=laptop.quantity
-        IntLiteral value=4
-      Assign op="=" @26
-        MemberAccess target=laptop.inStock
-        BoolLiteral value=true
-      VarDecl name=mouse type=Item @28
-      Assign op="=" @29
-        MemberAccess target=mouse.id
-        IntLiteral value=102
-      Assign op="=" @30
-        MemberAccess target=mouse.price
-        FloatLiteral value=1500.5
-      Assign op="=" @31
-        MemberAccess target=mouse.quantity
-        IntLiteral value=0
-      Assign op="=" @32
-        MemberAccess target=mouse.inStock
-        BoolLiteral value=false
-      VarDecl name=userQty type=int @34
-        IntLiteral value=0
-      Call name=printLine args=1 @35
-        StringLiteral value="----- Inventory -----"
-      Print args=4 @36
-        StringLiteral value="Laptop #"
-        MemberAccess member=id
-          Identifier name=laptop
-        StringLiteral value=" costs "
-        MemberAccess member=price
-          Identifier name=laptop
-      Print args=4 @37
-        StringLiteral value="Mouse #"
-        MemberAccess member=id
-          Identifier name=mouse
-        StringLiteral value=" costs "
-        MemberAccess member=price
-          Identifier name=mouse
-      Call name=printDivider args=0 @38
-      Print args=1 @40
-        StringLiteral value="How many laptops do you want? "
-      Input @41
-        Identifier name=userQty
-      If @43
-        UnaryOp op="not"
-          MemberAccess member=inStock
-            Identifier name=laptop
-        Block
-          Print args=1 @44
-            StringLiteral value="Sorry, laptops are out of stock."
+  FuncDecl name=printDivider returns=void prototype=true resolvedType=void scopeId=0 @io.citu:3
+  StructDecl name=Item scopeId=0 @8
+    VarDecl name=id type=int resolvedType=int scopeId=1 @9
+    VarDecl name=price type=float resolvedType=float scopeId=1 @10
+    VarDecl name=quantity type=int resolvedType=int scopeId=1 @11
+    VarDecl name=inStock type=bool resolvedType=bool scopeId=1 @12
+  FuncDecl name=calculateTotal returns=float resolvedType=float scopeId=0 @15
+    Param name=unitPrice type=float resolvedType=float scopeId=2
+    Param name=qty type=int resolvedType=int scopeId=2
+    Block scopeId=2
+      VarDecl name=subtotal type=float resolvedType=float scopeId=2 @16
+        BinaryOp op="*" resolvedType=float scopeId=2
+          Identifier name=unitPrice resolvedType=float scopeId=2
+          Identifier name=qty resolvedType=int scopeId=2
+      VarDecl name=tax type=float resolvedType=float scopeId=2 @17
+        BinaryOp op="*" resolvedType=float scopeId=2
+          Identifier name=subtotal resolvedType=float scopeId=2
+          FloatLiteral value=0.17 resolvedType=float scopeId=2 constExpr=true
+      Return resolvedType=float scopeId=2 @18
+        BinaryOp op="+" resolvedType=float scopeId=2
+          Identifier name=subtotal resolvedType=float scopeId=2
+          Identifier name=tax resolvedType=float scopeId=2
+  FuncDecl name=main returns=int resolvedType=int scopeId=0 @21
+    Block scopeId=3
+      VarDecl name=laptop type=Item resolvedType=Item scopeId=3 @22
+      Assign op="=" resolvedType=int scopeId=3 @23
+        MemberAccess target=laptop.id resolvedType=int scopeId=3
+        IntLiteral value=101 resolvedType=int scopeId=3 constExpr=true
+      Assign op="=" resolvedType=float scopeId=3 @24
+        MemberAccess target=laptop.price resolvedType=float scopeId=3
+        FloatLiteral value=85000.0 resolvedType=float scopeId=3 constExpr=true
+      Assign op="=" resolvedType=int scopeId=3 @25
+        MemberAccess target=laptop.quantity resolvedType=int scopeId=3
+        IntLiteral value=4 resolvedType=int scopeId=3 constExpr=true
+      Assign op="=" resolvedType=bool scopeId=3 @26
+        MemberAccess target=laptop.inStock resolvedType=bool scopeId=3
+        BoolLiteral value=true resolvedType=bool scopeId=3 constExpr=true
+      VarDecl name=mouse type=Item resolvedType=Item scopeId=3 @28
+      Assign op="=" resolvedType=int scopeId=3 @29
+        MemberAccess target=mouse.id resolvedType=int scopeId=3
+        IntLiteral value=102 resolvedType=int scopeId=3 constExpr=true
+      Assign op="=" resolvedType=float scopeId=3 @30
+        MemberAccess target=mouse.price resolvedType=float scopeId=3
+        FloatLiteral value=1500.5 resolvedType=float scopeId=3 constExpr=true
+      Assign op="=" resolvedType=int scopeId=3 @31
+        MemberAccess target=mouse.quantity resolvedType=int scopeId=3
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      Assign op="=" resolvedType=bool scopeId=3 @32
+        MemberAccess target=mouse.inStock resolvedType=bool scopeId=3
+        BoolLiteral value=false resolvedType=bool scopeId=3 constExpr=true
+      VarDecl name=userQty type=int resolvedType=int scopeId=3 @34
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      Call name=printLine args=1 resolvedType=void scopeId=3 @35
+        StringLiteral value="----- Inventory -----" resolvedType=string scopeId=3 constExpr=true
+      Print args=4 scopeId=3 @36
+        StringLiteral value="Laptop #" resolvedType=string scopeId=3 constExpr=true
+        MemberAccess member=id resolvedType=int scopeId=3
+          Identifier name=laptop resolvedType=Item scopeId=3
+        StringLiteral value=" costs " resolvedType=string scopeId=3 constExpr=true
+        MemberAccess member=price resolvedType=float scopeId=3
+          Identifier name=laptop resolvedType=Item scopeId=3
+      Print args=4 scopeId=3 @37
+        StringLiteral value="Mouse #" resolvedType=string scopeId=3 constExpr=true
+        MemberAccess member=id resolvedType=int scopeId=3
+          Identifier name=mouse resolvedType=Item scopeId=3
+        StringLiteral value=" costs " resolvedType=string scopeId=3 constExpr=true
+        MemberAccess member=price resolvedType=float scopeId=3
+          Identifier name=mouse resolvedType=Item scopeId=3
+      Call name=printDivider args=0 resolvedType=void scopeId=3 @38
+      Print args=1 scopeId=3 @40
+        StringLiteral value="How many laptops do you want? " resolvedType=string scopeId=3 constExpr=true
+      Input scopeId=3 @41
+        Identifier name=userQty resolvedType=int scopeId=3
+      If scopeId=3 @43
+        UnaryOp op="not" resolvedType=bool scopeId=3
+          MemberAccess member=inStock resolvedType=bool scopeId=3
+            Identifier name=laptop resolvedType=Item scopeId=3
+        Block scopeId=4
+          Print args=1 scopeId=4 @44
+            StringLiteral value="Sorry, laptops are out of stock." resolvedType=string scopeId=4 constExpr=true
         ElseIf @45
-          BinaryOp op="<="
-            Identifier name=userQty
-            IntLiteral value=0
-          Block
-            Print args=1 @46
-              StringLiteral value="Quantity must be at least 1."
+          BinaryOp op="<=" resolvedType=bool scopeId=3
+            Identifier name=userQty resolvedType=int scopeId=3
+            IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+          Block scopeId=5
+            Print args=1 scopeId=5 @46
+              StringLiteral value="Quantity must be at least 1." resolvedType=string scopeId=5 constExpr=true
         ElseIf @47
-          BinaryOp op=">"
-            Identifier name=userQty
-            MemberAccess member=quantity
-              Identifier name=laptop
-          Block
-            Print args=3 @48
-              StringLiteral value="Only "
-              MemberAccess member=quantity
-                Identifier name=laptop
-              StringLiteral value=" laptops are available."
+          BinaryOp op=">" resolvedType=bool scopeId=3
+            Identifier name=userQty resolvedType=int scopeId=3
+            MemberAccess member=quantity resolvedType=int scopeId=3
+              Identifier name=laptop resolvedType=Item scopeId=3
+          Block scopeId=6
+            Print args=3 scopeId=6 @48
+              StringLiteral value="Only " resolvedType=string scopeId=6 constExpr=true
+              MemberAccess member=quantity resolvedType=int scopeId=6
+                Identifier name=laptop resolvedType=Item scopeId=6
+              StringLiteral value=" laptops are available." resolvedType=string scopeId=6 constExpr=true
         Else
-          Block
-            VarDecl name=total type=float @50
-              Call name=calculateTotal args=2
-                MemberAccess member=price
-                  Identifier name=laptop
-                Identifier name=userQty
-            Assign op="-=" @51
-              MemberAccess target=laptop.quantity
-              Identifier name=userQty
-            If @52
-              BinaryOp op="=="
-                MemberAccess member=quantity
-                  Identifier name=laptop
-                IntLiteral value=0
-              Block
-                Assign op="=" @53
-                  MemberAccess target=laptop.inStock
-                  BoolLiteral value=false
-            Print args=2 @55
-              StringLiteral value="Total bill (incl. tax): "
-              Identifier name=total
-            Print args=2 @56
-              StringLiteral value="Laptops left in stock: "
-              MemberAccess member=quantity
-                Identifier name=laptop
-      If @59
-        BinaryOp op="or"
-          MemberAccess member=inStock
-            Identifier name=mouse
-          BinaryOp op=">"
-            MemberAccess member=quantity
-              Identifier name=mouse
-            IntLiteral value=0
-        Block
-          Print args=1 @60
-            StringLiteral value="Mice are available too."
+          Block scopeId=7
+            VarDecl name=total type=float resolvedType=float scopeId=7 @50
+              Call name=calculateTotal args=2 resolvedType=float scopeId=7
+                MemberAccess member=price resolvedType=float scopeId=7
+                  Identifier name=laptop resolvedType=Item scopeId=7
+                Identifier name=userQty resolvedType=int scopeId=7
+            Assign op="-=" resolvedType=int scopeId=7 @51
+              MemberAccess target=laptop.quantity resolvedType=int scopeId=7
+              Identifier name=userQty resolvedType=int scopeId=7
+            If scopeId=7 @52
+              BinaryOp op="==" resolvedType=bool scopeId=7
+                MemberAccess member=quantity resolvedType=int scopeId=7
+                  Identifier name=laptop resolvedType=Item scopeId=7
+                IntLiteral value=0 resolvedType=int scopeId=7 constExpr=true
+              Block scopeId=8
+                Assign op="=" resolvedType=bool scopeId=8 @53
+                  MemberAccess target=laptop.inStock resolvedType=bool scopeId=8
+                  BoolLiteral value=false resolvedType=bool scopeId=8 constExpr=true
+            Print args=2 scopeId=7 @55
+              StringLiteral value="Total bill (incl. tax): " resolvedType=string scopeId=7 constExpr=true
+              Identifier name=total resolvedType=float scopeId=7
+            Print args=2 scopeId=7 @56
+              StringLiteral value="Laptops left in stock: " resolvedType=string scopeId=7 constExpr=true
+              MemberAccess member=quantity resolvedType=int scopeId=7
+                Identifier name=laptop resolvedType=Item scopeId=7
+      If scopeId=3 @59
+        BinaryOp op="or" resolvedType=bool scopeId=3
+          MemberAccess member=inStock resolvedType=bool scopeId=3
+            Identifier name=mouse resolvedType=Item scopeId=3
+          BinaryOp op=">" resolvedType=bool scopeId=3
+            MemberAccess member=quantity resolvedType=int scopeId=3
+              Identifier name=mouse resolvedType=Item scopeId=3
+            IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+        Block scopeId=9
+          Print args=1 scopeId=9 @60
+            StringLiteral value="Mice are available too." resolvedType=string scopeId=9 constExpr=true
         Else
-          Block
-            Print args=1 @62
-              StringLiteral value="Mice: restocking soon."
-      Return @65
-        IntLiteral value=0
+          Block scopeId=10
+            Print args=1 scopeId=10 @62
+              StringLiteral value="Mice: restocking soon." resolvedType=string scopeId=10 constExpr=true
+      Return resolvedType=int scopeId=3 @65
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true

@@ -1,0 +1,26 @@
+# Citu symbol table - 03_inventory_struct.citu
+# scopes: 0 (global), 1 (struct:Item <- 0), 2 (calculateTotal <- 0), 3 (main <- 0), 4 (if@43 <- 3), 5 (elseif@45 <- 3), 6 (elseif@47 <- 3), 7 (else@49 <- 3), 8 (if@52 <- 7), 9 (if@59 <- 3), 10 (else@61 <- 3)
+#
+ScopeID | Parent | Name           | Category | Type             | Dimensions | Const | Static | Line      | Offset
+--------+--------+----------------+----------+------------------+------------+-------+--------+-----------+-------
+0       | -      | printLine      | function | void(string)     | -          | no    | no     | io.citu:2 | -
+0       | -      | printDivider   | function | void()           | -          | no    | no     | io.citu:3 | -
+0       | -      | Item           | struct   | struct Item      | -          | no    | no     | 8         | -
+0       | -      | calculateTotal | function | float(float,int) | -          | no    | no     | 15        | -
+0       | -      | main           | function | int()            | -          | no    | no     | 21        | -
+1       | 0      | id             | member   | int              | -          | no    | no     | 9         | 0
+1       | 0      | price          | member   | float            | -          | no    | no     | 10        | 4
+1       | 0      | quantity       | member   | int              | -          | no    | no     | 11        | 8
+1       | 0      | inStock        | member   | bool             | -          | no    | no     | 12        | 12
+2       | 0      | unitPrice      | param    | float            | -          | no    | no     | 15        | 0
+2       | 0      | qty            | param    | int              | -          | no    | no     | 15        | 4
+2       | 0      | subtotal       | variable | float            | -          | no    | no     | 16        | 8
+2       | 0      | tax            | variable | float            | -          | no    | no     | 17        | 12
+3       | 0      | laptop         | variable | Item             | -          | no    | no     | 22        | 0
+3       | 0      | mouse          | variable | Item             | -          | no    | no     | 28        | 13
+3       | 0      | userQty        | variable | int              | -          | no    | no     | 34        | 26
+7       | 3      | total          | variable | float            | -          | no    | no     | 50        | 30
+#
+# scope 2 (calculateTotal) frame size: 16 bytes
+# scope 3 (main) frame size: 34 bytes
+# 0 errors, 0 warnings

@@ -1,168 +1,168 @@
-Program
-  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+Program scopeId=0
+  FuncDecl name=printLine returns=void prototype=true resolvedType=void scopeId=0 @io.citu:2
     Param name=text type=string
-  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
-  FuncDecl name=acceptReading returns=bool @12
-    Param name=reading type=int
-    Block
-      VarDecl name=validCount type=int static=true @13
-        IntLiteral value=0
-      If @14
-        BinaryOp op="<"
-          Identifier name=reading
-          IntLiteral value=0
-        Block
-          Return @15
-            BoolLiteral value=false
-      IncDec op="++" postfix=true @17
-        Identifier name=validCount
-      Print args=4 @18
-        StringLiteral value="Valid reading #"
-        Identifier name=validCount
-        StringLiteral value=": "
-        Identifier name=reading
-      Return @19
-        BoolLiteral value=true
-  FuncDecl name=main returns=int @22
-    Block
-      ArrayDecl name=grid type=int dims=[2][3] @23
-      VarDecl name=sum type=int @24
-        IntLiteral value=0
-      VarDecl name=count type=int @25
-        IntLiteral value=0
-      VarDecl name=stopped type=bool @26
-        BoolLiteral value=false
-      Print args=3 @28
-        StringLiteral value="Enter "
-        BinaryOp op="*"
-          IntLiteral value=2
-          IntLiteral value=3
-        StringLiteral value=" readings (999 marks the end):"
-      For @29
-        VarDecl name=r type=int @29
-          IntLiteral value=0
-        BinaryOp op="<"
-          Identifier name=r
-          IntLiteral value=2
-        IncDec op="++" postfix=true @29
-          Identifier name=r
-        Block
-          For @30
-            VarDecl name=c type=int @30
-              IntLiteral value=0
-            BinaryOp op="<"
-              Identifier name=c
-              IntLiteral value=3
-            IncDec op="++" postfix=true @30
-              Identifier name=c
-            Block
-              Input @31
-                ArrayAccess name=grid indices=2
-                  Identifier name=r
-                  Identifier name=c
-      Call name=printDivider args=0 @35
-      For @36
-        VarDecl name=r type=int @36
-          IntLiteral value=0
-        BinaryOp op="<"
-          Identifier name=r
-          IntLiteral value=2
-        IncDec op="++" postfix=true @36
-          Identifier name=r
-        Block
-          For @37
-            VarDecl name=c type=int @37
-              IntLiteral value=0
-            BinaryOp op="<"
-              Identifier name=c
-              IntLiteral value=3
-            IncDec op="++" postfix=true @37
-              Identifier name=c
-            Block
-              VarDecl name=value type=int @38
-                ArrayAccess name=grid indices=2
-                  Identifier name=r
-                  Identifier name=c
-              If @39
-                BinaryOp op="=="
-                  Identifier name=value
-                  IntLiteral value=999
-                Block
-                  Assign op="=" @40
-                    Identifier name=stopped
-                    BoolLiteral value=true
-                  Break @41
-              If @43
-                UnaryOp op="not"
-                  Call name=acceptReading args=1
-                    Identifier name=value
-                Block
-                  Print args=5 @44
-                    StringLiteral value="Skipping faulty reading at ["
-                    Identifier name=r
-                    StringLiteral value="]["
-                    Identifier name=c
-                    StringLiteral value="]"
-                  Continue @45
-              Assign op="+=" @47
-                Identifier name=sum
-                Identifier name=value
-              IncDec op="++" postfix=true @48
-                Identifier name=count
-          If @50
-            Identifier name=stopped
-            Block
-              Break @51
-      If @55
-        BinaryOp op=">"
-          Identifier name=count
-          IntLiteral value=0
-        Block
-          VarDecl name=average type=float @56
-            BinaryOp op="/"
-              BinaryOp op="*"
-                Identifier name=sum
-                FloatLiteral value=1.0
-              Identifier name=count
-          Print args=2 @57
-            StringLiteral value="Valid readings: "
-            Identifier name=count
-          Print args=2 @58
-            StringLiteral value="Average: "
-            Identifier name=average
+  FuncDecl name=printDivider returns=void prototype=true resolvedType=void scopeId=0 @io.citu:3
+  FuncDecl name=acceptReading returns=bool resolvedType=bool scopeId=0 @12
+    Param name=reading type=int resolvedType=int scopeId=1
+    Block scopeId=1
+      VarDecl name=validCount type=int static=true resolvedType=int scopeId=1 @13
+        IntLiteral value=0 resolvedType=int scopeId=1 constExpr=true
+      If scopeId=1 @14
+        BinaryOp op="<" resolvedType=bool scopeId=1
+          Identifier name=reading resolvedType=int scopeId=1
+          IntLiteral value=0 resolvedType=int scopeId=1 constExpr=true
+        Block scopeId=2
+          Return resolvedType=bool scopeId=2 @15
+            BoolLiteral value=false resolvedType=bool scopeId=2 constExpr=true
+      IncDec op="++" postfix=true resolvedType=int scopeId=1 @17
+        Identifier name=validCount resolvedType=int scopeId=1
+      Print args=4 scopeId=1 @18
+        StringLiteral value="Valid reading #" resolvedType=string scopeId=1 constExpr=true
+        Identifier name=validCount resolvedType=int scopeId=1
+        StringLiteral value=": " resolvedType=string scopeId=1 constExpr=true
+        Identifier name=reading resolvedType=int scopeId=1
+      Return resolvedType=bool scopeId=1 @19
+        BoolLiteral value=true resolvedType=bool scopeId=1 constExpr=true
+  FuncDecl name=main returns=int resolvedType=int scopeId=0 @22
+    Block scopeId=3
+      ArrayDecl name=grid type=int dims=[2][3] resolvedType=int scopeId=3 @23
+      VarDecl name=sum type=int resolvedType=int scopeId=3 @24
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      VarDecl name=count type=int resolvedType=int scopeId=3 @25
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      VarDecl name=stopped type=bool resolvedType=bool scopeId=3 @26
+        BoolLiteral value=false resolvedType=bool scopeId=3 constExpr=true
+      Print args=3 scopeId=3 @28
+        StringLiteral value="Enter " resolvedType=string scopeId=3 constExpr=true
+        BinaryOp op="*" resolvedType=int scopeId=3 constExpr=true
+          IntLiteral value=2 resolvedType=int scopeId=3 constExpr=true
+          IntLiteral value=3 resolvedType=int scopeId=3 constExpr=true
+        StringLiteral value=" readings (999 marks the end):" resolvedType=string scopeId=3 constExpr=true
+      For scopeId=4 @29
+        VarDecl name=r type=int resolvedType=int scopeId=4 @29
+          IntLiteral value=0 resolvedType=int scopeId=4 constExpr=true
+        BinaryOp op="<" resolvedType=bool scopeId=4
+          Identifier name=r resolvedType=int scopeId=4
+          IntLiteral value=2 resolvedType=int scopeId=4 constExpr=true
+        IncDec op="++" postfix=true resolvedType=int scopeId=4 @29
+          Identifier name=r resolvedType=int scopeId=4
+        Block scopeId=4
+          For scopeId=5 @30
+            VarDecl name=c type=int resolvedType=int scopeId=5 @30
+              IntLiteral value=0 resolvedType=int scopeId=5 constExpr=true
+            BinaryOp op="<" resolvedType=bool scopeId=5
+              Identifier name=c resolvedType=int scopeId=5
+              IntLiteral value=3 resolvedType=int scopeId=5 constExpr=true
+            IncDec op="++" postfix=true resolvedType=int scopeId=5 @30
+              Identifier name=c resolvedType=int scopeId=5
+            Block scopeId=5
+              Input scopeId=5 @31
+                ArrayAccess name=grid indices=2 resolvedType=int scopeId=5
+                  Identifier name=r resolvedType=int scopeId=5
+                  Identifier name=c resolvedType=int scopeId=5
+      Call name=printDivider args=0 resolvedType=void scopeId=3 @35
+      For scopeId=6 @36
+        VarDecl name=r type=int resolvedType=int scopeId=6 @36
+          IntLiteral value=0 resolvedType=int scopeId=6 constExpr=true
+        BinaryOp op="<" resolvedType=bool scopeId=6
+          Identifier name=r resolvedType=int scopeId=6
+          IntLiteral value=2 resolvedType=int scopeId=6 constExpr=true
+        IncDec op="++" postfix=true resolvedType=int scopeId=6 @36
+          Identifier name=r resolvedType=int scopeId=6
+        Block scopeId=6
+          For scopeId=7 @37
+            VarDecl name=c type=int resolvedType=int scopeId=7 @37
+              IntLiteral value=0 resolvedType=int scopeId=7 constExpr=true
+            BinaryOp op="<" resolvedType=bool scopeId=7
+              Identifier name=c resolvedType=int scopeId=7
+              IntLiteral value=3 resolvedType=int scopeId=7 constExpr=true
+            IncDec op="++" postfix=true resolvedType=int scopeId=7 @37
+              Identifier name=c resolvedType=int scopeId=7
+            Block scopeId=7
+              VarDecl name=value type=int resolvedType=int scopeId=7 @38
+                ArrayAccess name=grid indices=2 resolvedType=int scopeId=7
+                  Identifier name=r resolvedType=int scopeId=7
+                  Identifier name=c resolvedType=int scopeId=7
+              If scopeId=7 @39
+                BinaryOp op="==" resolvedType=bool scopeId=7
+                  Identifier name=value resolvedType=int scopeId=7
+                  IntLiteral value=999 resolvedType=int scopeId=7 constExpr=true
+                Block scopeId=8
+                  Assign op="=" resolvedType=bool scopeId=8 @40
+                    Identifier name=stopped resolvedType=bool scopeId=8
+                    BoolLiteral value=true resolvedType=bool scopeId=8 constExpr=true
+                  Break scopeId=8 @41
+              If scopeId=7 @43
+                UnaryOp op="not" resolvedType=bool scopeId=7
+                  Call name=acceptReading args=1 resolvedType=bool scopeId=7
+                    Identifier name=value resolvedType=int scopeId=7
+                Block scopeId=9
+                  Print args=5 scopeId=9 @44
+                    StringLiteral value="Skipping faulty reading at [" resolvedType=string scopeId=9 constExpr=true
+                    Identifier name=r resolvedType=int scopeId=9
+                    StringLiteral value="][" resolvedType=string scopeId=9 constExpr=true
+                    Identifier name=c resolvedType=int scopeId=9
+                    StringLiteral value="]" resolvedType=string scopeId=9 constExpr=true
+                  Continue scopeId=9 @45
+              Assign op="+=" resolvedType=int scopeId=7 @47
+                Identifier name=sum resolvedType=int scopeId=7
+                Identifier name=value resolvedType=int scopeId=7
+              IncDec op="++" postfix=true resolvedType=int scopeId=7 @48
+                Identifier name=count resolvedType=int scopeId=7
+          If scopeId=6 @50
+            Identifier name=stopped resolvedType=bool scopeId=6
+            Block scopeId=10
+              Break scopeId=10 @51
+      If scopeId=3 @55
+        BinaryOp op=">" resolvedType=bool scopeId=3
+          Identifier name=count resolvedType=int scopeId=3
+          IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+        Block scopeId=11
+          VarDecl name=average type=float resolvedType=float scopeId=11 @56
+            BinaryOp op="/" resolvedType=float scopeId=11
+              BinaryOp op="*" resolvedType=float scopeId=11
+                Identifier name=sum resolvedType=int scopeId=11
+                FloatLiteral value=1.0 resolvedType=float scopeId=11 constExpr=true
+              Identifier name=count resolvedType=int scopeId=11
+          Print args=2 scopeId=11 @57
+            StringLiteral value="Valid readings: " resolvedType=string scopeId=11 constExpr=true
+            Identifier name=count resolvedType=int scopeId=11
+          Print args=2 scopeId=11 @58
+            StringLiteral value="Average: " resolvedType=string scopeId=11 constExpr=true
+            Identifier name=average resolvedType=float scopeId=11
         Else
-          Block
-            Print args=1 @60
-              StringLiteral value="No valid readings found."
-      VarDecl name=row type=int @63
-        IntLiteral value=0
-      While @64
-        BinaryOp op="<"
-          Identifier name=row
-          IntLiteral value=2
-        Block
-          VarDecl name=rowTotal type=int @65
-            IntLiteral value=0
-          For @66
-            VarDecl name=c type=int @66
-              IntLiteral value=0
-            BinaryOp op="<"
-              Identifier name=c
-              IntLiteral value=3
-            IncDec op="++" postfix=true @66
-              Identifier name=c
-            Block
-              Assign op="+=" @67
-                Identifier name=rowTotal
-                ArrayAccess name=grid indices=2
-                  Identifier name=row
-                  Identifier name=c
-          Print args=4 @69
-            StringLiteral value="Row "
-            Identifier name=row
-            StringLiteral value=" raw total = "
-            Identifier name=rowTotal
-          IncDec op="++" postfix=true @70
-            Identifier name=row
-      Return @73
-        IntLiteral value=0
+          Block scopeId=12
+            Print args=1 scopeId=12 @60
+              StringLiteral value="No valid readings found." resolvedType=string scopeId=12 constExpr=true
+      VarDecl name=row type=int resolvedType=int scopeId=3 @63
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      While scopeId=3 @64
+        BinaryOp op="<" resolvedType=bool scopeId=3
+          Identifier name=row resolvedType=int scopeId=3
+          IntLiteral value=2 resolvedType=int scopeId=3 constExpr=true
+        Block scopeId=13
+          VarDecl name=rowTotal type=int resolvedType=int scopeId=13 @65
+            IntLiteral value=0 resolvedType=int scopeId=13 constExpr=true
+          For scopeId=14 @66
+            VarDecl name=c type=int resolvedType=int scopeId=14 @66
+              IntLiteral value=0 resolvedType=int scopeId=14 constExpr=true
+            BinaryOp op="<" resolvedType=bool scopeId=14
+              Identifier name=c resolvedType=int scopeId=14
+              IntLiteral value=3 resolvedType=int scopeId=14 constExpr=true
+            IncDec op="++" postfix=true resolvedType=int scopeId=14 @66
+              Identifier name=c resolvedType=int scopeId=14
+            Block scopeId=14
+              Assign op="+=" resolvedType=int scopeId=14 @67
+                Identifier name=rowTotal resolvedType=int scopeId=14
+                ArrayAccess name=grid indices=2 resolvedType=int scopeId=14
+                  Identifier name=row resolvedType=int scopeId=14
+                  Identifier name=c resolvedType=int scopeId=14
+          Print args=4 scopeId=13 @69
+            StringLiteral value="Row " resolvedType=string scopeId=13 constExpr=true
+            Identifier name=row resolvedType=int scopeId=13
+            StringLiteral value=" raw total = " resolvedType=string scopeId=13 constExpr=true
+            Identifier name=rowTotal resolvedType=int scopeId=13
+          IncDec op="++" postfix=true resolvedType=int scopeId=13 @70
+            Identifier name=row resolvedType=int scopeId=13
+      Return resolvedType=int scopeId=3 @73
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true

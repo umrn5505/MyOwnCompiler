@@ -46,6 +46,7 @@ struct SymbolEntry {
     int                   declarationLine;
     int                   declarationCol;
     int                   memoryOffset;    // Byte offset in stack frame (-1 if N/A)
+    std::string           storageLabel;    // e.g. ".data:acceptReading.validCount" for static/global
     int                   byteSize;        // Total size in bytes
     int                   scopeId;
 
@@ -67,6 +68,7 @@ struct SymbolEntry {
           declarationLine(0),
           declarationCol(0),
           memoryOffset(-1),
+          storageLabel(""),
           byteSize(0),
           scopeId(0),
           returnType(""),
@@ -140,7 +142,7 @@ public:
 };
 
 // ============================================================================
-// SymbolTable — Manages the Hierarchy of Nested ScopeTable Nodes
+// SymbolTable — Manages the Hierarchy of Nested ScopeTable Nodes & .symtab Emitter
 // ============================================================================
 class SymbolTable {
 private:
@@ -177,6 +179,15 @@ public:
 
     // Compute byte size of primitive or struct types
     int typeSizeInBytes(const std::string& typeName) const;
+
+    // Format the scoped symbol table per Phase 1 Spec Section 4.4 (.symtab)
+    std::string formatSymtab(const std::string& rootFileName,
+                             const ErrorList& errors) const;
+
+    // Write the formatted symbol table to <outputPath> (.symtab)
+    bool writeSymtabFile(const std::string& rootFileName,
+                         const std::string& outputPath,
+                         ErrorList& errors) const;
 
     ScopeTable* globalScope() const { return globalScope_; }
     ScopeTable* currentScope() const { return currentScope_; }

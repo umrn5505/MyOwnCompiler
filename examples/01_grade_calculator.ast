@@ -1,110 +1,110 @@
-Program
-  FuncDecl name=printLine returns=void prototype=true @io.citu:2
+Program scopeId=0
+  FuncDecl name=printLine returns=void prototype=true resolvedType=void scopeId=0 @io.citu:2
     Param name=text type=string
-  FuncDecl name=printDivider returns=void prototype=true @io.citu:3
-  FuncDecl name=addBonus returns=int @10
-    Param name=marks type=int
-    Param name=bonus type=int
-    Block
-      VarDecl name=total type=int @11
-        BinaryOp op="+"
-          Identifier name=marks
-          Identifier name=bonus
-      If @12
-        BinaryOp op=">"
-          Identifier name=total
-          IntLiteral value=100
-        Block
-          Assign op="=" @13
-            Identifier name=total
-            IntLiteral value=100
-      Return @15
-        Identifier name=total
-  FuncDecl name=main returns=int @18
-    Block
-      VarDecl name=BONUS type=int const=true @19
-        IntLiteral value=5
-      VarDecl name=marks type=int @20
-        IntLiteral value=0
-      VarDecl name=attendance type=int @21
-        IntLiteral value=0
-      VarDecl name=grade type=char @22
-        CharLiteral value='F'
-      Call name=printLine args=1 @24
-        StringLiteral value="----- Student Grade Analyzer -----"
-      Print args=1 @25
-        StringLiteral value="Enter marks (0-100): "
-      Input @26
-        Identifier name=marks
-      Print args=1 @27
-        StringLiteral value="Enter attendance percentage: "
-      Input @28
-        Identifier name=attendance
-      VarDecl name=finalMarks type=auto auto=true @30
-        Call name=addBonus args=2
-          Identifier name=marks
-          Identifier name=BONUS
-      VarDecl name=passed type=bool @31
-        BinaryOp op=">="
-          Identifier name=finalMarks
-          IntLiteral value=50
-      Print args=2 @32
-        StringLiteral value="Final marks after bonus: "
-        Identifier name=finalMarks
-      If @34
-        BinaryOp op="and"
-          BinaryOp op=">="
-            Identifier name=finalMarks
-            IntLiteral value=85
-          BinaryOp op=">="
-            Identifier name=attendance
-            IntLiteral value=75
-        Block
-          Assign op="=" @35
-            Identifier name=grade
-            CharLiteral value='A'
+  FuncDecl name=printDivider returns=void prototype=true resolvedType=void scopeId=0 @io.citu:3
+  FuncDecl name=addBonus returns=int resolvedType=int scopeId=0 @10
+    Param name=marks type=int resolvedType=int scopeId=1
+    Param name=bonus type=int resolvedType=int scopeId=1
+    Block scopeId=1
+      VarDecl name=total type=int resolvedType=int scopeId=1 @11
+        BinaryOp op="+" resolvedType=int scopeId=1
+          Identifier name=marks resolvedType=int scopeId=1
+          Identifier name=bonus resolvedType=int scopeId=1
+      If scopeId=1 @12
+        BinaryOp op=">" resolvedType=bool scopeId=1
+          Identifier name=total resolvedType=int scopeId=1
+          IntLiteral value=100 resolvedType=int scopeId=1 constExpr=true
+        Block scopeId=2
+          Assign op="=" resolvedType=int scopeId=2 @13
+            Identifier name=total resolvedType=int scopeId=2
+            IntLiteral value=100 resolvedType=int scopeId=2 constExpr=true
+      Return resolvedType=int scopeId=1 @15
+        Identifier name=total resolvedType=int scopeId=1
+  FuncDecl name=main returns=int resolvedType=int scopeId=0 @18
+    Block scopeId=3
+      VarDecl name=BONUS type=int const=true resolvedType=int scopeId=3 @19
+        IntLiteral value=5 resolvedType=int scopeId=3 constExpr=true
+      VarDecl name=marks type=int resolvedType=int scopeId=3 @20
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      VarDecl name=attendance type=int resolvedType=int scopeId=3 @21
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true
+      VarDecl name=grade type=char resolvedType=char scopeId=3 @22
+        CharLiteral value='F' resolvedType=char scopeId=3 constExpr=true
+      Call name=printLine args=1 resolvedType=void scopeId=3 @24
+        StringLiteral value="----- Student Grade Analyzer -----" resolvedType=string scopeId=3 constExpr=true
+      Print args=1 scopeId=3 @25
+        StringLiteral value="Enter marks (0-100): " resolvedType=string scopeId=3 constExpr=true
+      Input scopeId=3 @26
+        Identifier name=marks resolvedType=int scopeId=3
+      Print args=1 scopeId=3 @27
+        StringLiteral value="Enter attendance percentage: " resolvedType=string scopeId=3 constExpr=true
+      Input scopeId=3 @28
+        Identifier name=attendance resolvedType=int scopeId=3
+      VarDecl name=finalMarks type=auto auto=true resolvedType=int scopeId=3 @30
+        Call name=addBonus args=2 resolvedType=int scopeId=3
+          Identifier name=marks resolvedType=int scopeId=3
+          Identifier name=BONUS resolvedType=int scopeId=3
+      VarDecl name=passed type=bool resolvedType=bool scopeId=3 @31
+        BinaryOp op=">=" resolvedType=bool scopeId=3
+          Identifier name=finalMarks resolvedType=int scopeId=3
+          IntLiteral value=50 resolvedType=int scopeId=3 constExpr=true
+      Print args=2 scopeId=3 @32
+        StringLiteral value="Final marks after bonus: " resolvedType=string scopeId=3 constExpr=true
+        Identifier name=finalMarks resolvedType=int scopeId=3
+      If scopeId=3 @34
+        BinaryOp op="and" resolvedType=bool scopeId=3
+          BinaryOp op=">=" resolvedType=bool scopeId=3
+            Identifier name=finalMarks resolvedType=int scopeId=3
+            IntLiteral value=85 resolvedType=int scopeId=3 constExpr=true
+          BinaryOp op=">=" resolvedType=bool scopeId=3
+            Identifier name=attendance resolvedType=int scopeId=3
+            IntLiteral value=75 resolvedType=int scopeId=3 constExpr=true
+        Block scopeId=4
+          Assign op="=" resolvedType=char scopeId=4 @35
+            Identifier name=grade resolvedType=char scopeId=4
+            CharLiteral value='A' resolvedType=char scopeId=4 constExpr=true
         ElseIf @36
-          BinaryOp op="and"
-            BinaryOp op=">="
-              Identifier name=finalMarks
-              IntLiteral value=70
-            BinaryOp op=">="
-              Identifier name=attendance
-              IntLiteral value=75
-          Block
-            Assign op="=" @37
-              Identifier name=grade
-              CharLiteral value='B'
+          BinaryOp op="and" resolvedType=bool scopeId=3
+            BinaryOp op=">=" resolvedType=bool scopeId=3
+              Identifier name=finalMarks resolvedType=int scopeId=3
+              IntLiteral value=70 resolvedType=int scopeId=3 constExpr=true
+            BinaryOp op=">=" resolvedType=bool scopeId=3
+              Identifier name=attendance resolvedType=int scopeId=3
+              IntLiteral value=75 resolvedType=int scopeId=3 constExpr=true
+          Block scopeId=5
+            Assign op="=" resolvedType=char scopeId=5 @37
+              Identifier name=grade resolvedType=char scopeId=5
+              CharLiteral value='B' resolvedType=char scopeId=5 constExpr=true
         ElseIf @38
-          Identifier name=passed
-          Block
-            Assign op="=" @39
-              Identifier name=grade
-              CharLiteral value='C'
+          Identifier name=passed resolvedType=bool scopeId=3
+          Block scopeId=6
+            Assign op="=" resolvedType=char scopeId=6 @39
+              Identifier name=grade resolvedType=char scopeId=6
+              CharLiteral value='C' resolvedType=char scopeId=6 constExpr=true
         Else
-          Block
-            Assign op="=" @41
-              Identifier name=grade
-              CharLiteral value='F'
-      Call name=printDivider args=0 @44
-      Switch @45
-        Identifier name=grade
-        Case label='A' @46
-          Block
-            Print args=1 @47
-              StringLiteral value="Grade A: Excellent work!"
-        Case label='B' @49
-          Block
-            Print args=1 @50
-              StringLiteral value="Grade B: Good job, keep it up."
-        Case label='C' @52
-          Block
-            Print args=1 @53
-              StringLiteral value="Grade C: Passed."
+          Block scopeId=7
+            Assign op="=" resolvedType=char scopeId=7 @41
+              Identifier name=grade resolvedType=char scopeId=7
+              CharLiteral value='F' resolvedType=char scopeId=7 constExpr=true
+      Call name=printDivider args=0 resolvedType=void scopeId=3 @44
+      Switch scopeId=3 @45
+        Identifier name=grade resolvedType=char scopeId=3
+        Case label='A' scopeId=3 @46
+          Block scopeId=8
+            Print args=1 scopeId=8 @47
+              StringLiteral value="Grade A: Excellent work!" resolvedType=string scopeId=8 constExpr=true
+        Case label='B' scopeId=3 @49
+          Block scopeId=9
+            Print args=1 scopeId=9 @50
+              StringLiteral value="Grade B: Good job, keep it up." resolvedType=string scopeId=9 constExpr=true
+        Case label='C' scopeId=3 @52
+          Block scopeId=10
+            Print args=1 scopeId=10 @53
+              StringLiteral value="Grade C: Passed." resolvedType=string scopeId=10 constExpr=true
         Default
-          Block
-            Print args=2 @56
-              StringLiteral value="Grade F: Failed. You needed at least "
-              IntLiteral value=50
-      Return @60
-        IntLiteral value=0
+          Block scopeId=11
+            Print args=2 scopeId=11 @56
+              StringLiteral value="Grade F: Failed. You needed at least " resolvedType=string scopeId=11 constExpr=true
+              IntLiteral value=50 resolvedType=int scopeId=11 constExpr=true
+      Return resolvedType=int scopeId=3 @60
+        IntLiteral value=0 resolvedType=int scopeId=3 constExpr=true

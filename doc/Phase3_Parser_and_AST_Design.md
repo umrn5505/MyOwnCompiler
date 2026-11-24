@@ -1,6 +1,6 @@
 # Citu Compiler — Phase 3 Syntax Analyzer, Parse Tree & AST Design
 
-> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · [Language Grammar](Language_Grammar.md) · [Language & Compiler Specification](Language_Specification.md) · **Phase 3 Parser & AST Design**
+> **Navigation:** [Master Spec](Citu_Compiler_Specification.md) · [Code Examples](Code_Examples.md) · [Language Grammar](Language_Grammar.md) · [Language & Compiler Specification](Language_Specification.md) · **Phase 3 Parser & AST Design** · [Phase 4 Semantic Analyzer Design](Phase4_Semantic_Analyzer_Design.md)
 
 | Field | Details |
 | :--- | :--- |
