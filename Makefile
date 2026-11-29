@@ -5,12 +5,14 @@ SANFLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer -g
 LEXER_SRCS    := src/lexer/preprocessor.cpp src/lexer/lexer.cpp
 PARSER_SRCS   := src/parser/parse_tree.cpp src/parser/ast.cpp src/parser/parser.cpp
 SEMANTIC_SRCS := src/semantic/symbol_table.cpp src/semantic/semantic_analyzer.cpp
-LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS)
+IR_SRCS       := src/ir/ir_generator.cpp
+LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS)
 CLI_SRC       := src/main.cpp
 
 TEST_P2_SRC := tests/test_phase2_qa_qc.cpp
 TEST_P3_SRC := tests/test_phase3_qa_qc.cpp
 TEST_P4_SRC := tests/test_phase4_qa_qc.cpp
+TEST_P5_SRC := tests/test_phase5_qa_qc.cpp
 
 HEADERS := include/common/error_reporter.hpp \
            include/common/token.hpp \
@@ -21,15 +23,21 @@ HEADERS := include/common/error_reporter.hpp \
            include/parser/ast.hpp \
            include/parser/parser.hpp \
            include/semantic/symbol_table.hpp \
-           include/semantic/semantic_analyzer.hpp
+           include/semantic/semantic_analyzer.hpp \
+           include/ir/tac.hpp \
+           include/ir/basic_block.hpp \
+           include/ir/cfg.hpp \
+           include/ir/ir_generator.hpp
 
 BIN_CLI     := citu
 BIN_TEST_P2 := test_phase2_qa_qc
 BIN_TEST_P3 := test_phase3_qa_qc
 BIN_TEST_P4 := test_phase4_qa_qc
+BIN_TEST_P5 := test_phase5_qa_qc
 BIN_QA_P2   := test_phase2_qa_qc_asan
 BIN_QA_P3   := test_phase3_qa_qc_asan
 BIN_QA_P4   := test_phase4_qa_qc_asan
+BIN_QA_P5   := test_phase5_qa_qc_asan
 
 .PHONY: all build test qa examples clean
 
@@ -46,24 +54,31 @@ $(BIN_TEST_P2): $(LEXER_SRCS) $(TEST_P2_SRC) $(HEADERS)
 $(BIN_TEST_P3): $(LEXER_SRCS) $(PARSER_SRCS) $(TEST_P3_SRC) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(LEXER_SRCS) $(PARSER_SRCS) $(TEST_P3_SRC) -o $(BIN_TEST_P3)
 
-$(BIN_TEST_P4): $(LIB_SRCS) $(TEST_P4_SRC) $(HEADERS)
-	$(CXX) $(CXXFLAGS) $(LIB_SRCS) $(TEST_P4_SRC) -o $(BIN_TEST_P4)
+$(BIN_TEST_P4): $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(TEST_P4_SRC) $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(TEST_P4_SRC) -o $(BIN_TEST_P4)
 
-test: $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4)
+$(BIN_TEST_P5): $(LIB_SRCS) $(TEST_P5_SRC) $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(LIB_SRCS) $(TEST_P5_SRC) -o $(BIN_TEST_P5)
+
+test: $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4) $(BIN_TEST_P5)
 	./$(BIN_TEST_P2)
 	./$(BIN_TEST_P3)
 	./$(BIN_TEST_P4)
+	./$(BIN_TEST_P5)
 
-qa: $(LIB_SRCS) $(TEST_P2_SRC) $(TEST_P3_SRC) $(TEST_P4_SRC) $(HEADERS)
+qa: $(LIB_SRCS) $(TEST_P2_SRC) $(TEST_P3_SRC) $(TEST_P4_SRC) $(TEST_P5_SRC) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(LEXER_SRCS) $(TEST_P2_SRC) -o $(BIN_QA_P2)
 	./$(BIN_QA_P2)
 	rm -f $(BIN_QA_P2)
 	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(LEXER_SRCS) $(PARSER_SRCS) $(TEST_P3_SRC) -o $(BIN_QA_P3)
 	./$(BIN_QA_P3)
 	rm -f $(BIN_QA_P3)
-	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(LIB_SRCS) $(TEST_P4_SRC) -o $(BIN_QA_P4)
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(TEST_P4_SRC) -o $(BIN_QA_P4)
 	./$(BIN_QA_P4)
 	rm -f $(BIN_QA_P4)
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(LIB_SRCS) $(TEST_P5_SRC) -o $(BIN_QA_P5)
+	./$(BIN_QA_P5)
+	rm -f $(BIN_QA_P5)
 
 examples: $(BIN_CLI)
 	./$(BIN_CLI) examples/01_grade_calculator.citu --emit-all
@@ -71,6 +86,6 @@ examples: $(BIN_CLI)
 	./$(BIN_CLI) examples/03_inventory_struct.citu --emit-all
 
 clean:
-	rm -rf $(BIN_CLI) $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4) \
-	       $(BIN_QA_P2) $(BIN_QA_P3) $(BIN_QA_P4) *.dSYM \
-	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast examples/*.symtab
+	rm -rf $(BIN_CLI) $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4) $(BIN_TEST_P5) \
+	       $(BIN_QA_P2) $(BIN_QA_P3) $(BIN_QA_P4) $(BIN_QA_P5) *.dSYM \
+	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast examples/*.symtab examples/*.ir

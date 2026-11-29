@@ -60,7 +60,7 @@ make examples
 | 1 | Language specification & architecture design | ✅ Complete |
 | 2 | Preprocessor + Lexical Analyzer (`.prep` & `.tokens`) | ✅ Complete |
 | 3 | Syntax Analyzer / Parser (`.parsetree` & `.ast`) | ✅ Complete |
-| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | 🟢 Complete (Sub-Phases 4.1 – 4.4) |
+| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | 🟢 Complete |
 | 5 | Intermediate Code Generator (Three-Address Code `.ir`) | ⏳ Next phase |
 | 6 | Machine-Independent Optimizer (`.opt.ir`) | ⏳ Planned |
 | 7 | Hardware Optimizer + Target Code Generator (`.opt.s`, `.o`) | ⏳ Planned |

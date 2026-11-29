@@ -4,7 +4,7 @@
 
 | Field | Details |
 | :--- | :--- |
-| **Phase** | Phase 4: Semantic Analyzer & Scoped Symbol Table (Sub-Phases 4.1 – 4.4) |
+| **Phase** | Phase 4: Semantic Analyzer & Scoped Symbol Table |
 | **Compiler Standard & Flags** | `g++ -std=c++17 -Wall -Wextra -Werror -Wpedantic` |
 | **Sanitizers Verified** | `-fsanitize=address,undefined -fno-omit-frame-pointer` |
 | **Intermediate Output** | `<stem>.symtab` (Scoped Symbol Table & Frame Size Summary) |
@@ -32,13 +32,13 @@ MyOwnCompiler/
     ├── parser/
     ├── semantic/
     │   ├── symbol_table.cpp            # Custom FNV-1a hash scopes, parent chain lookup & .symtab emitter
-    │   └── semantic_analyzer.cpp       # Full semantic pass across Sub-Phases 4.1 - 4.4
+    │   └── semantic_analyzer.cpp       # Complete semantic analysis pass
     └── main.cpp                        # Updated CLI driver (--emit-symtab, --print-symtab, --emit-all)
 ```
 
 ---
 
-## 2. Custom Scoped Symbol Table Architecture (Sub-Phase 4.1)
+## 2. Custom Scoped Symbol Table Architecture
 
 - **`citu::SymbolEntry`:** Stores `name`, `category` (`variable`, `array`, `param`, `function`, `struct`, `member`), `dataType` (or function signature such as `int(int,int)`), `NodeList<int> dimensions`, `isConst`, `isStatic`, `file`, `declarationLine`, `declarationCol`, `memoryOffset`, `storageLabel` (e.g., `.data:acceptReading.validCount` for `static` locals), `byteSize`, `scopeId`, `paramTypes`, `memberScope`, and `isReferenced`.
 - **`citu::ScopeTable`:** A tree node using a custom 32-bucket **FNV-1a separate-chaining hash map** (`BucketNode* buckets_[32]`), linked upward via `parentScope_` and downward via `NodeList<ScopeTable*> childScopes_`. Preserves declaration order via `insertionOrder_` for deterministic `.symtab` formatting.
@@ -49,9 +49,9 @@ MyOwnCompiler/
 
 ---
 
-## 3. Semantic Rules Enforced (Sub-Phases 4.2 – 4.4)
+## 3. Semantic Rules Enforced
 
-### 3.1 Type Resolution, Expressions & `auto` Inference (Sub-Phase 4.2)
+### 3.1 Type Resolution, Expressions & `auto` Inference
 - Resolves primitive types (`int`, `float`, `char`, `bool`, `string`) across `LiteralNode`, `IdentifierExprNode`, `UnaryExprNode`, `BinaryExprNode`, and `FuncCallNode`.
 - **Implicit Numeric Widening:** Allows `char -> int` and `int / char -> float` (e.g., `sum * 1.0 / count` widens cleanly to `float`), while rejecting lossy narrowing (`float -> int`) and incompatible assignments (`int = "text"`, `bool = 42`).
 - **Strict Modulo:** Enforces `int` operands on `%` (rejects `float % int`).
@@ -59,7 +59,7 @@ MyOwnCompiler/
 - **Undeclared & Redeclared Identifiers:** Rejects any undeclared identifier on LHS or RHS and rejects duplicate declarations in the exact same scope while permitting inner-scope shadowing.
 - **Function Calls:** Validates callee existence, argument count, and per-argument assignment compatibility.
 
-### 3.2 Multidimensional Arrays, Structs & `const` Enforcement (Sub-Phase 4.3)
+### 3.2 Multidimensional Arrays, Structs & `const` Enforcement
 - **`const` Immutability:** Ensures `const` declarations are initialized immediately and rejects any mutation of `const` variables or `const` parameters via `=`, `+=`, `-=`, `++`, `--`, or `input()`.
 - **Multidimensional Arrays:** Validates both `ArrayAccessExprNode` (RHS) and `LValueNode` (LHS / `input()`):
   - Rejects subscripting scalar variables (`scalar[0]`).
@@ -71,7 +71,7 @@ MyOwnCompiler/
   - Rejects duplicate struct fields and direct self-containment by value (`struct Node { Node next; };`).
   - Validates dot-operator chains (`laptop.price`, `laptop.tag.amount`) against the struct's `memberScope`, rejecting nonexistent fields, dot-access on primitive types, and `input()` directly into a whole struct.
 
-### 3.3 Control Flow Validation & `.symtab` Emitter (Sub-Phase 4.4)
+### 3.3 Control Flow Validation & `.symtab` Emitter
 - **Boolean Conditions:** Conditions in `if`, `else if`, `while`, and `for` must evaluate strictly to `bool`.
 - **Return Validation:** Enforces that `void` functions never return a value, non-`void` functions return a compatible value, and every execution path of a non-`void` function guarantees a return.
 - **Jump Context:** `break` is only allowed inside loops (`for`, `while`) or `switch`; `continue` is only allowed inside loops.
