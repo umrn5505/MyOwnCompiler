@@ -1,5 +1,7 @@
 #include "../include/common/error_reporter.hpp"
 #include "../include/common/token.hpp"
+#include "../include/ir/cfg.hpp"
+#include "../include/ir/ir_generator.hpp"
 #include "../include/lexer/lexer.hpp"
 #include "../include/lexer/preprocessor.hpp"
 #include "../include/parser/ast.hpp"
@@ -31,20 +33,22 @@ std::string getFileName(const std::string& path) {
 }
 
 void printUsage(const char* progName) {
-    std::cout << "Citu Compiler — Phase 4 (Preprocessor, Lexer, Parser & Semantic Analyzer)\n"
+    std::cout << "Citu Compiler — Phase 5 (Preprocessor, Lexer, Parser, Semantic & IR Generator)\n"
               << "Usage:\n"
               << "  " << progName << " <source.citu> [options]\n\n"
               << "Options:\n"
-              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, and .symtab (default)\n"
+              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, .symtab, and .ir (default)\n"
               << "  --emit-prep        Emit <stem>.prep\n"
               << "  --emit-tokens      Emit <stem>.tokens\n"
               << "  --emit-parsetree   Emit <stem>.parsetree\n"
               << "  --emit-ast         Emit <stem>.ast\n"
               << "  --emit-symtab      Emit <stem>.symtab (runs Semantic Analyzer)\n"
+              << "  --emit-ir          Emit <stem>.ir (runs Direct CFG IR Generator)\n"
               << "  --prep-only        Run Preprocessor only and emit <stem>.prep\n"
               << "  --print-tokens     Print the formatted token table to stdout\n"
               << "  --print-ast        Print the formatted AST to stdout\n"
               << "  --print-symtab     Print the formatted scoped symbol table to stdout\n"
+              << "  --print-ir         Print the generated CFG + TAC IR to stdout\n"
               << "  -o <prefix>        Custom output stem/path prefix\n"
               << "  --help, -h         Display this help message\n";
 }
@@ -65,10 +69,12 @@ int main(int argc, char* argv[]) {
     bool emitParseTree = false;
     bool emitAst = false;
     bool emitSymtab = false;
+    bool emitIR = false;
     bool prepOnly = false;
     bool printTokens = false;
     bool printAst = false;
     bool printSymtab = false;
+    bool printIR = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -77,7 +83,7 @@ int main(int argc, char* argv[]) {
             return 0;
         } else if (arg == "--emit-all") {
             explicitEmitFlag = true;
-            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = true;
+            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = true;
         } else if (arg == "--emit-prep") {
             explicitEmitFlag = true;
             emitPrep = true;
@@ -93,6 +99,9 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--emit-symtab") {
             explicitEmitFlag = true;
             emitSymtab = true;
+        } else if (arg == "--emit-ir") {
+            explicitEmitFlag = true;
+            emitIR = true;
         } else if (arg == "--prep-only") {
             prepOnly = true;
             explicitEmitFlag = true;
@@ -103,6 +112,8 @@ int main(int argc, char* argv[]) {
             printAst = true;
         } else if (arg == "--print-symtab") {
             printSymtab = true;
+        } else if (arg == "--print-ir") {
+            printIR = true;
         } else if (arg == "-o" && i + 1 < argc) {
             outputStem = getStemPath(argv[++i]);
         } else if (!arg.empty() && arg[0] == '-') {
@@ -120,7 +131,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (!explicitEmitFlag) {
-        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = true;
+        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = true;
     }
 
     if (outputStem.empty()) {
@@ -132,6 +143,7 @@ int main(int argc, char* argv[]) {
     std::string parseTreePath = outputStem + ".parsetree";
     std::string astPath = outputStem + ".ast";
     std::string symtabPath = outputStem + ".symtab";
+    std::string irPath = outputStem + ".ir";
     std::string displayName = getFileName(inputPath);
 
     citu::ErrorList errors;
@@ -148,7 +160,7 @@ int main(int argc, char* argv[]) {
             errors.printAll(std::cerr);
             return 1;
         }
-        std::cout << "[Phase 4] Preprocessed '" << inputPath << "' -> '" << prepPath << "'\n";
+        std::cout << "[Phase 5] Preprocessed '" << inputPath << "' -> '" << prepPath << "'\n";
         return 0;
     }
 
@@ -162,8 +174,9 @@ int main(int argc, char* argv[]) {
         std::cout << citu::Lexer::formatTokensTable(stream, displayName, errors);
     }
 
-    // Stage 3 & Stage 4: Syntax Analyzer -> Semantic Analyzer
-    bool needParser = (emitParseTree || emitAst || printAst || emitSymtab || printSymtab);
+    // Stages 3, 4 & 5: Syntax Analyzer -> Semantic Analyzer -> Direct CFG IR Generator
+    bool needParser = (emitParseTree || emitAst || printAst ||
+                       emitSymtab || printSymtab || emitIR || printIR);
     if (needParser) {
         citu::Parser parser(stream, errors, displayName);
         citu::ParseResult result = parser.parse();
@@ -172,8 +185,8 @@ int main(int argc, char* argv[]) {
             citu::ParseTreeNode::writeToFile(result.parseTree, displayName, parseTreePath, errors);
         }
 
-        // Stage 4: Semantic Analysis & Scoped Symbol Table
-        if ((emitSymtab || printSymtab) && !errors.hasErrors() && result.ast != nullptr) {
+        bool needSemantic = (emitSymtab || printSymtab || emitIR || printIR);
+        if (needSemantic && !errors.hasErrors() && result.ast != nullptr) {
             citu::SemanticAnalyzer semantic(errors, displayName);
             semantic.analyze(result.ast);
 
@@ -183,9 +196,21 @@ int main(int argc, char* argv[]) {
             if (printSymtab) {
                 std::cout << semantic.symbolTable().formatSymtab(displayName, errors);
             }
+
+            // Stage 5: Direct CFG & Three-Address Code IR Generation
+            if ((emitIR || printIR) && !errors.hasErrors()) {
+                citu::IRGenerator irGen(&semantic.symbolTable(), errors);
+                irGen.generate(result.ast);
+
+                if (emitIR) {
+                    irGen.program().writeIRFile(displayName, irPath, errors);
+                }
+                if (printIR) {
+                    std::cout << irGen.program().formatIR(displayName);
+                }
+            }
         }
 
-        // Write AST after semantic pass so resolved types and scope IDs can be inspected if desired
         if (emitAst && result.ast != nullptr) {
             citu::ProgramNode::writeToFile(result.ast, displayName, astPath, errors);
         }
@@ -199,17 +224,18 @@ int main(int argc, char* argv[]) {
     }
 
     if (errors.hasErrors()) {
-        std::cerr << "[Phase 4] Compilation stopped with " << errors.errorCount()
+        std::cerr << "[Phase 5] Compilation stopped with " << errors.errorCount()
                   << " error(s) and " << errors.warningCount() << " warning(s).\n";
         return 1;
     }
 
-    std::cout << "[Phase 4] Success: '" << inputPath << "' -> "
+    std::cout << "[Phase 5] Success: '" << inputPath << "' -> "
               << (emitPrep ? "'" + prepPath + "' " : "")
               << (emitTokens ? "'" + tokensPath + "' " : "")
               << (emitParseTree ? "'" + parseTreePath + "' " : "")
               << (emitAst ? "'" + astPath + "' " : "")
               << (emitSymtab ? "'" + symtabPath + "' " : "")
+              << (emitIR ? "'" + irPath + "' " : "")
               << "(" << stream.size() << " tokens, 0 errors, "
               << errors.warningCount() << " warnings)\n";
     return 0;

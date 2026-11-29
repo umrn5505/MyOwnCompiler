@@ -1,8 +1,11 @@
 #ifndef CITU_CFG_HPP
 #define CITU_CFG_HPP
 
+#include "../common/error_reporter.hpp"
 #include "../common/node_list.hpp"
 #include "basic_block.hpp"
+#include <fstream>
+#include <sstream>
 #include <string>
 
 namespace citu {
@@ -21,6 +24,17 @@ private:
     BasicBlock*           entryBlock_;
     BasicBlock*           exitBlock_;
     int                   nextBlockId_;
+
+    static std::string formatBlockList(const NodeList<BasicBlock*>& list) {
+        std::ostringstream oss;
+        oss << "[";
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (i > 0) oss << ", ";
+            oss << list[i]->label();
+        }
+        oss << "]";
+        return oss.str();
+    }
 
 public:
     CFG(const std::string& funcName, const std::string& retType = "int")
@@ -62,6 +76,13 @@ public:
 
     void setExitBlock(BasicBlock* exitBlk) { exitBlock_ = exitBlk; }
 
+    BasicBlock* ensureExitBlock() {
+        if (exitBlock_ == nullptr) {
+            exitBlock_ = createBlock();
+        }
+        return exitBlock_;
+    }
+
     const std::string& functionName() const { return functionName_; }
     const std::string& returnType() const { return returnType_; }
     const NodeList<std::string>& paramNames() const { return paramNames_; }
@@ -69,6 +90,37 @@ public:
     BasicBlock* exitBlock() const { return exitBlock_; }
     const NodeList<BasicBlock*>& blocks() const { return blocks_; }
     size_t blockCount() const { return blocks_.size(); }
+
+    // Serialize this function's CFG showing block headers, Preds/Succs, and linear TAC
+    std::string format() const {
+        std::ostringstream out;
+        out << "FUNCTION " << functionName_ << "(";
+        for (size_t i = 0; i < paramNames_.size(); ++i) {
+            if (i > 0) out << ", ";
+            out << paramNames_[i];
+        }
+        out << ") -> " << returnType_ << ":\n";
+
+        for (size_t i = 0; i < blocks_.size(); ++i) {
+            const BasicBlock* blk = blocks_[i];
+            out << "  BLOCK " << blk->label();
+            if (blk == entryBlock_) out << " (ENTRY)";
+            if (blk == exitBlock_)  out << " (EXIT)";
+            out << ":\n";
+            out << "    Preds: " << formatBlockList(blk->predecessors())
+                << " | Succs: " << formatBlockList(blk->successors()) << "\n";
+
+            const NodeList<Quadruple>& instrs = blk->instructions();
+            if (instrs.empty()) {
+                out << "    (empty)\n";
+            } else {
+                for (size_t q = 0; q < instrs.size(); ++q) {
+                    out << "    " << instrs[q].toTACString() << "\n";
+                }
+            }
+        }
+        return out.str();
+    }
 };
 
 // ============================================================================
@@ -105,6 +157,35 @@ public:
 
     const NodeList<CFG*>& functions() const { return functions_; }
     size_t functionCount() const { return functions_.size(); }
+
+    std::string formatIR(const std::string& sourceFileName = "") const {
+        std::ostringstream out;
+        out << "# Citu Intermediate Representation (Direct CFG + Three-Address Code)\n";
+        if (!sourceFileName.empty()) {
+            out << "# source: " << sourceFileName << "\n";
+        }
+        out << "# functions: " << functions_.size() << "\n\n";
+        for (size_t i = 0; i < functions_.size(); ++i) {
+            out << functions_[i]->format();
+            if (i + 1 < functions_.size()) {
+                out << "\n";
+            }
+        }
+        return out.str();
+    }
+
+    bool writeIRFile(const std::string& sourceFileName,
+                     const std::string& outputPath,
+                     ErrorList& errors) const {
+        std::ofstream out(outputPath);
+        if (!out.is_open()) {
+            errors.reportError(ErrorPhase::Semantic, outputPath, 1, 1,
+                               "unable to write IR file '" + outputPath + "'");
+            return false;
+        }
+        out << formatIR(sourceFileName);
+        return true;
+    }
 };
 
 } // namespace citu

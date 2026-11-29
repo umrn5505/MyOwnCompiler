@@ -12,8 +12,8 @@ namespace citu {
 
 // ============================================================================
 // IRGenerator — Direct CFG & Three-Address Code Generator (ASTVisitor)
-// Sub-Phase 5.1: CFG Core, Temporary Allocator, and Linear Math / Assignments
-// Sub-Phase 5.2: Dynamic CFG Wiring, Branching, Loops & Short-Circuit Logic
+// Complete Phase 5: CFG Core, Linear Math, Control Flow Wiring, Short-Circuit
+// Logic, Multidimensional Array & Struct Offset Lowering, Calls, I/O & Returns.
 // ============================================================================
 class IRGenerator : public ASTVisitor {
 private:
@@ -31,6 +31,22 @@ private:
     std::string evalExpr(ExprNode* expr);
     void emitShortCircuitAnd(BinaryExprNode& node);
     void emitShortCircuitOr(BinaryExprNode& node);
+
+    // ---- Sub-Phase 5.3 Memory Lowering & Runtime Helpers ----
+    std::string emitArrayByteOffset(const SymbolEntry* arraySym,
+                                    const NodeList<ExprNode*>& indices);
+    int resolveStructChainByteOffset(const std::string& baseStructType,
+                                     const NodeList<std::string>& memberChain) const;
+    bool resolveMemberAccessChain(const MemberAccessExprNode* node,
+                                  std::string& outBaseName,
+                                  int& outTotalOffset) const;
+    void emitStoreToLValue(LValueNode* target, const std::string& rhsVal);
+    std::string emitLoadFromLValue(LValueNode* target,
+                                   std::string& outBaseName,
+                                   std::string& outByteOffset,
+                                   bool& outIsIndexed);
+    static std::string printRuntimeForType(const std::string& typeName);
+    static std::string inputRuntimeForType(const std::string& typeName);
 
 public:
     IRGenerator(const SymbolTable* symtab, ErrorList& errors);

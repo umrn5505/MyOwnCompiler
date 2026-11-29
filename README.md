@@ -26,9 +26,9 @@ int main() {
 }
 ```
 
-## Current Status: Phase 4 Complete (Semantic Analyzer & Scoped Symbol Table)
+## Current Status: Phase 5 Complete (Intermediate Code Generation & Direct CFG)
 
-We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor & Lexical Analyzer)**, **Phase 3 (Syntax Analyzer / Recursive Descent Parser)**, and **Phase 4 (Semantic Analyzer & Scoped Symbol Table)**:
+We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor & Lexical Analyzer)**, **Phase 3 (Syntax Analyzer / Recursive Descent Parser)**, **Phase 4 (Semantic Analyzer & Scoped Symbol Table)**, and **Phase 5 (Intermediate Code Generator & Direct CFG)**:
 
 - **[doc/Citu_Compiler_Specification.md](doc/Citu_Compiler_Specification.md)** — Complete all-in-one master specification.
 - **[doc/Code_Examples.md](doc/Code_Examples.md)** & **[doc/examples/](doc/examples/)** — Three sample Citu programs (`01_grade_calculator.citu`, `02_matrix_sensor_stats.citu`, `03_inventory_struct.citu`) and the `io.citu` helper module.
@@ -36,18 +36,19 @@ We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor 
 - **[doc/Language_Specification.md](doc/Language_Specification.md)** — 8-phase compiler roadmap, custom C++ data structures, and intermediate file formats (`.prep` through `.exe`).
 - **[doc/Phase3_Parser_and_AST_Design.md](doc/Phase3_Parser_and_AST_Design.md)** — Phase 3 modular architecture, Recursive Descent Parser rules, custom `NodeList<T>` & `ASTVisitor` forward-pass design, and `.parsetree` / `.ast` formats.
 - **[doc/Phase4_Semantic_Analyzer_Design.md](doc/Phase4_Semantic_Analyzer_Design.md)** — Phase 4 custom `ScopeTable` / `SymbolTable`, type checking, `auto` inference, multidimensional array & struct validation, `const` immutability, control-flow checks, and `.symtab` emitter.
+- **[doc/Phase5_IR_and_CFG_Design.md](doc/Phase5_IR_and_CFG_Design.md)** — Phase 5 Direct CFG generation (`Quadruple`, `BasicBlock`, `CFG`, `IRProgram`), branching/loop/short-circuit wiring, multidimensional array & struct offset lowering, and `.ir` serializer.
 
-## Quick Start (Build & Run Phase 4)
+## Quick Start (Build & Run Phase 5)
 
 ```bash
 # Build the Citu compiler CLI (./citu)
 make build
 
-# Run the full Phase 1-4 pipeline (emits .prep, .tokens, .parsetree, .ast, and .symtab)
+# Run the full Phase 1-5 pipeline (emits .prep, .tokens, .parsetree, .ast, .symtab, and .ir)
 ./citu examples/01_grade_calculator.citu --emit-all
 
-# Emit or inspect only the scoped symbol table
-./citu examples/02_matrix_sensor_stats.citu --emit-symtab --print-symtab
+# Emit or inspect only the CFG + Three-Address Code IR
+./citu examples/02_matrix_sensor_stats.citu --emit-ir --print-ir
 
 # Run the pipeline across all 3 sample programs at once
 make examples
@@ -60,9 +61,9 @@ make examples
 | 1 | Language specification & architecture design | ✅ Complete |
 | 2 | Preprocessor + Lexical Analyzer (`.prep` & `.tokens`) | ✅ Complete |
 | 3 | Syntax Analyzer / Parser (`.parsetree` & `.ast`) | ✅ Complete |
-| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | 🟢 Complete |
-| 5 | Intermediate Code Generator (Three-Address Code `.ir`) | ⏳ Next phase |
-| 6 | Machine-Independent Optimizer (`.opt.ir`) | ⏳ Planned |
+| 4 | Semantic Analyzer + Scoped Symbol Table (`.symtab`) | ✅ Complete |
+| 5 | Intermediate Code Generator (Direct CFG + Three-Address Code `.ir`) | 🟢 Complete |
+| 6 | Machine-Independent Optimizer (`.opt.ir`) | ⏳ Next phase |
 | 7 | Hardware Optimizer + Target Code Generator (`.opt.s`, `.o`) | ⏳ Planned |
 | 8 | Linker (`.exe`) | ⏳ Planned |
 
@@ -74,7 +75,7 @@ program.citu
    │  Lexer               -> program.tokens             [Implemented: Phase 2]
    │  Parser              -> program.parsetree, .ast    [Implemented: Phase 3]
    │  Semantic Analyzer   -> program.symtab             [Implemented: Phase 4]
-   │  IR Generator        -> program.ir                 [Planned: Phase 5]
+   │  IR Generator (CFG)  -> program.ir                 [Implemented: Phase 5]
    │  IR Optimizer        -> program.opt.ir             [Planned: Phase 6]
    │  Code Generator      -> program.opt.s, program.o   [Planned: Phase 7]
    ▼  Linker (+ libcitu)  -> program.exe                [Planned: Phase 8]
@@ -98,9 +99,14 @@ MyOwnCompiler/
 │   │   ├── parse_tree.hpp                 Concrete ParseTreeNode & .parsetree serializer
 │   │   ├── ast.hpp                        Polymorphic ASTNode hierarchy & ASTVisitor interface
 │   │   └── parser.hpp                     Recursive Descent Parser & ParseResult
-│   └── semantic/
-│       ├── symbol_table.hpp               SymbolEntry, custom ScopeTable & SymbolTable (.symtab)
-│       └── semantic_analyzer.hpp          SemanticAnalyzer (ASTVisitor) declarations
+│   ├── semantic/
+│   │   ├── symbol_table.hpp               SymbolEntry, custom ScopeTable & SymbolTable (.symtab)
+│   │   └── semantic_analyzer.hpp          SemanticAnalyzer (ASTVisitor) declarations
+│   └── ir/
+│       ├── tac.hpp                        Quadruple (Three-Address Code instruction) & formatter
+│       ├── basic_block.hpp                BasicBlock with predecessors/successors CFG edges
+│       ├── cfg.hpp                        Function CFG, IRProgram & .ir serializer
+│       └── ir_generator.hpp               Direct CFG IRGenerator (ASTVisitor) declarations
 ├── src/
 │   ├── lexer/
 │   │   ├── preprocessor.cpp               comment stripping, #include, #define, #line emission
@@ -112,12 +118,14 @@ MyOwnCompiler/
 │   ├── semantic/
 │   │   ├── symbol_table.cpp               custom FNV-1a hash scopes, offsets & .symtab writer
 │   │   └── semantic_analyzer.cpp          type checking, auto, arrays, structs, const, control flow
-│   └── main.cpp                           unified CLI driver (--emit-prep/tokens/parsetree/ast/symtab/all)
+│   ├── ir/
+│   │   └── ir_generator.cpp               direct CFG wiring, short-circuit, array/struct/call lowering
+│   └── main.cpp                           unified CLI driver (--emit-prep/tokens/parsetree/ast/symtab/ir/all)
 ├── examples/
 │   ├── io.citu                            helper module prototypes
-│   ├── 01_grade_calculator.citu           Example 1 (+ .prep, .tokens, .parsetree, .ast, .symtab)
-│   ├── 02_matrix_sensor_stats.citu        Example 2 (+ .prep, .tokens, .parsetree, .ast, .symtab)
-│   └── 03_inventory_struct.citu           Example 3 (+ .prep, .tokens, .parsetree, .ast, .symtab)
+│   ├── 01_grade_calculator.citu           Example 1 (+ .prep, .tokens, .parsetree, .ast, .symtab, .ir)
+│   ├── 02_matrix_sensor_stats.citu        Example 2 (+ .prep, .tokens, .parsetree, .ast, .symtab, .ir)
+│   └── 03_inventory_struct.citu           Example 3 (+ .prep, .tokens, .parsetree, .ast, .symtab, .ir)
 ├── tests/        (.gitkeep)               test suite directory
 └── doc/
     ├── Citu_Compiler_Specification.md     master specification (all-in-one)
@@ -126,5 +134,6 @@ MyOwnCompiler/
     ├── Language_Specification.md          roadmap, C++ data structures & file formats
     ├── Phase3_Parser_and_AST_Design.md    Phase 3 Parser, ParseTree & forward-pass AST design
     ├── Phase4_Semantic_Analyzer_Design.md Phase 4 Semantic Analyzer, SymbolTable & .symtab design
+    ├── Phase5_IR_and_CFG_Design.md        Phase 5 Direct CFG, TAC lowering & .ir design
     └── examples/                          reference copy of the 3 sample Citu programs
 ```
