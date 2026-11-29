@@ -92,6 +92,12 @@ public:
         data_[size_++] = item;
     }
 
+    void pop_back() {
+        if (size_ > 0) {
+            --size_;
+        }
+    }
+
     void clear() {
         size_ = 0;
     }

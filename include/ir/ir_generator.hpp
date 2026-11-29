@@ -2,6 +2,7 @@
 #define CITU_IR_GENERATOR_HPP
 
 #include "../common/error_reporter.hpp"
+#include "../common/node_list.hpp"
 #include "../parser/ast.hpp"
 #include "../semantic/symbol_table.hpp"
 #include "cfg.hpp"
@@ -12,19 +13,24 @@ namespace citu {
 // ============================================================================
 // IRGenerator — Direct CFG & Three-Address Code Generator (ASTVisitor)
 // Sub-Phase 5.1: CFG Core, Temporary Allocator, and Linear Math / Assignments
+// Sub-Phase 5.2: Dynamic CFG Wiring, Branching, Loops & Short-Circuit Logic
 // ============================================================================
 class IRGenerator : public ASTVisitor {
 private:
-    const SymbolTable* symtab_;
-    ErrorList&         errors_;
-    IRProgram          program_;
-    CFG*               currentCFG_;
-    BasicBlock*        currentBlock_;
-    int                nextTempId_;
-    std::string        lastExprResult_;
+    const SymbolTable*    symtab_;
+    ErrorList&            errors_;
+    IRProgram             program_;
+    CFG*                  currentCFG_;
+    BasicBlock*           currentBlock_;
+    int                   nextTempId_;
+    std::string           lastExprResult_;
+    NodeList<BasicBlock*> breakTargets_;
+    NodeList<BasicBlock*> continueTargets_;
 
     std::string newTemp();
     std::string evalExpr(ExprNode* expr);
+    void emitShortCircuitAnd(BinaryExprNode& node);
+    void emitShortCircuitOr(BinaryExprNode& node);
 
 public:
     IRGenerator(const SymbolTable* symtab, ErrorList& errors);
