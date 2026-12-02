@@ -70,6 +70,73 @@ public:
         }
     }
 
+    void disconnect(BasicBlock* from, BasicBlock* to) {
+        if (from != nullptr && to != nullptr) {
+            from->removeSuccessor(to);
+        }
+    }
+
+    BasicBlock* findBlockByLabel(const std::string& label) const {
+        for (size_t i = 0; i < blocks_.size(); ++i) {
+            if (blocks_[i]->label() == label) {
+                return blocks_[i];
+            }
+        }
+        return nullptr;
+    }
+
+    // Prune all BasicBlocks unreachable from entryBlock_ via BFS over successors_
+    // Returns the number of pruned blocks.
+    int pruneUnreachableBlocks() {
+        if (entryBlock_ == nullptr) return 0;
+
+        NodeList<BasicBlock*> reachable;
+        auto isReachable = [&](const BasicBlock* blk) -> bool {
+            for (size_t i = 0; i < reachable.size(); ++i) {
+                if (reachable[i] == blk) return true;
+            }
+            return false;
+        };
+
+        reachable.push_back(entryBlock_);
+        size_t head = 0;
+        while (head < reachable.size()) {
+            BasicBlock* curr = reachable[head++];
+            const NodeList<BasicBlock*>& succs = curr->successors();
+            for (size_t i = 0; i < succs.size(); ++i) {
+                if (succs[i] != nullptr && !isReachable(succs[i])) {
+                    reachable.push_back(succs[i]);
+                }
+            }
+        }
+
+        if (reachable.size() == blocks_.size()) {
+            return 0;
+        }
+
+        NodeList<BasicBlock*> kept;
+        int pruned = 0;
+        for (size_t i = 0; i < blocks_.size(); ++i) {
+            BasicBlock* blk = blocks_[i];
+            if (isReachable(blk)) {
+                kept.push_back(blk);
+            } else {
+                blk->clearEdges();
+                if (blk == exitBlock_) {
+                    exitBlock_ = nullptr;
+                }
+                delete blk;
+                ++pruned;
+            }
+        }
+
+        blocks_.clear();
+        for (size_t i = 0; i < kept.size(); ++i) {
+            blocks_.push_back(kept[i]);
+        }
+        return pruned;
+    }
+
     void addParamName(const std::string& param) {
         paramNames_.push_back(param);
     }

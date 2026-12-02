@@ -15,7 +15,10 @@ std::string OptStats::summary() const {
     out << constantsFolded << " constants folded, "
         << algebraicSimplifications << " algebraic simplifications, "
         << constantsPropagated << " constants propagated, "
-        << copiesPropagated << " copies propagated ("
+        << copiesPropagated << " copies propagated, "
+        << branchesFolded << " branches folded, "
+        << deadInstructionsRemoved << " dead instrs removed, "
+        << blocksPruned << " blocks pruned ("
         << passesRun << " pass(es))";
     return out.str();
 }
@@ -130,6 +133,22 @@ bool IROptimizer::isAnyLiteral(const std::string& s) {
     double dv = 0.0;
     bool bv = false;
     return isIntLiteral(s, iv) || isFloatLiteral(s, dv) || isBoolLiteral(s, bv);
+}
+
+bool IROptimizer::isTempName(const std::string& s) {
+    if (s.size() < 2 || s[0] != 't') return false;
+    for (size_t i = 1; i < s.size(); ++i) {
+        if (!std::isdigit(static_cast<unsigned char>(s[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool IROptimizer::isSideEffectFreeOp(const std::string& op) {
+    return op != "CALL" && op != "PARAM" && op != "RETURN" &&
+           op != "[]=" && op != "GOTO" &&
+           op != "IF_FALSE_GOTO" && op != "IF_TRUE_GOTO";
 }
 
 std::string IROptimizer::formatFloat(double val) {
@@ -442,18 +461,190 @@ bool IROptimizer::optimizeBasicBlockPass(BasicBlock* block) {
     return changed;
 }
 
-void IROptimizer::optimizeFunction(CFG* cfg) {
-    if (cfg == nullptr) return;
+// ============================================================================
+// Pass 4: Constant Branch Folding
+// Rewrites IF_FALSE/IF_TRUE with constant boolean conditions into GOTO and
+// disconnects dead CFG edges so Pass 6 can prune unreachable blocks.
+// ============================================================================
+bool IROptimizer::foldConstantBranches(CFG* cfg) {
+    if (cfg == nullptr) return false;
+    bool changed = false;
     const NodeList<BasicBlock*>& blocks = cfg->blocks();
 
-    // Fixed-point loop per basic block (bounded safety guard at 16 iterations)
     for (size_t b = 0; b < blocks.size(); ++b) {
-        int iter = 0;
-        while (iter < 16) {
-            ++iter;
-            if (!optimizeBasicBlockPass(blocks[b])) {
-                break;
+        BasicBlock* blk = blocks[b];
+        NodeList<Quadruple>& insns = blk->instructions();
+        if (insns.empty()) continue;
+
+        Quadruple& last = insns[insns.size() - 1];
+        if (last.op != "IF_FALSE_GOTO" && last.op != "IF_TRUE_GOTO") {
+            continue;
+        }
+
+        bool condVal = false;
+        if (!isBoolLiteral(last.arg1, condVal)) {
+            continue;
+        }
+
+        bool branchTaken = (last.op == "IF_FALSE_GOTO") ? (!condVal) : condVal;
+        BasicBlock* targetBlk = cfg->findBlockByLabel(last.result);
+
+        if (branchTaken) {
+            // Conditional jump is ALWAYS taken -> rewrite to unconditional GOTO
+            last = Quadruple("GOTO", "", "", last.result);
+            NodeList<BasicBlock*> toDisconnect;
+            const NodeList<BasicBlock*>& succs = blk->successors();
+            for (size_t s = 0; s < succs.size(); ++s) {
+                if (succs[s] != targetBlk) {
+                    toDisconnect.push_back(succs[s]);
+                }
             }
+            for (size_t d = 0; d < toDisconnect.size(); ++d) {
+                cfg->disconnect(blk, toDisconnect[d]);
+            }
+            ++stats_.branchesFolded;
+            changed = true;
+        } else {
+            // Conditional jump is NEVER taken -> always follow fallthrough edge
+            BasicBlock* fallthrough = nullptr;
+            const NodeList<BasicBlock*>& succs = blk->successors();
+            for (size_t s = 0; s < succs.size(); ++s) {
+                if (succs[s] != targetBlk) {
+                    fallthrough = succs[s];
+                    break;
+                }
+            }
+            if (targetBlk != nullptr && targetBlk != fallthrough) {
+                cfg->disconnect(blk, targetBlk);
+            }
+            if (fallthrough != nullptr) {
+                last = Quadruple("GOTO", "", "", fallthrough->label());
+            } else {
+                insns.pop_back();
+            }
+            ++stats_.branchesFolded;
+            changed = true;
+        }
+    }
+
+    return changed;
+}
+
+// ============================================================================
+// Pass 5: Dead Code Elimination (Unused Temporaries & Redundant Self-Copies)
+// ============================================================================
+bool IROptimizer::eliminateDeadCode(CFG* cfg) {
+    if (cfg == nullptr) return false;
+    const NodeList<BasicBlock*>& blocks = cfg->blocks();
+
+    // 1. Collect all operand names read anywhere in this function's CFG
+    NodeList<std::string> usedOperands;
+    auto markUsed = [&](const std::string& name) {
+        if (name.empty() || isAnyLiteral(name)) return;
+        for (size_t i = 0; i < usedOperands.size(); ++i) {
+            if (usedOperands[i] == name) return;
+        }
+        usedOperands.push_back(name);
+    };
+    auto isUsed = [&](const std::string& name) -> bool {
+        for (size_t i = 0; i < usedOperands.size(); ++i) {
+            if (usedOperands[i] == name) return true;
+        }
+        return false;
+    };
+
+    for (size_t b = 0; b < blocks.size(); ++b) {
+        const NodeList<Quadruple>& insns = blocks[b]->instructions();
+        for (size_t i = 0; i < insns.size(); ++i) {
+            const Quadruple& q = insns[i];
+            const std::string& op = q.op;
+            if (op == "=" || op == "neg" || op == "not" ||
+                op == "IF_FALSE_GOTO" || op == "IF_TRUE_GOTO" ||
+                op == "PARAM" || op == "RETURN") {
+                markUsed(q.arg1);
+            } else if (op == "[]=") {
+                markUsed(q.arg1);
+                markUsed(q.arg2);
+            } else if (op == "=[]") {
+                markUsed(q.arg2);
+            } else if (op != "GOTO" && op != "CALL") {
+                markUsed(q.arg1);
+                markUsed(q.arg2);
+            }
+        }
+    }
+
+    // 2. Remove dead temporary definitions and redundant self-assignments
+    bool changed = false;
+    for (size_t b = 0; b < blocks.size(); ++b) {
+        NodeList<Quadruple>& insns = blocks[b]->instructions();
+        NodeList<Quadruple> kept;
+        for (size_t i = 0; i < insns.size(); ++i) {
+            const Quadruple& q = insns[i];
+            bool isSelfCopy = (q.op == "=" && !q.result.empty() && q.result == q.arg1);
+            bool isDeadTemp = isSideEffectFreeOp(q.op) &&
+                              isTempName(q.result) &&
+                              !isUsed(q.result);
+            if (isSelfCopy || isDeadTemp) {
+                ++stats_.deadInstructionsRemoved;
+                changed = true;
+            } else {
+                kept.push_back(q);
+            }
+        }
+        if (kept.size() != insns.size()) {
+            insns.clear();
+            for (size_t i = 0; i < kept.size(); ++i) {
+                insns.push_back(kept[i]);
+            }
+        }
+    }
+
+    return changed;
+}
+
+void IROptimizer::optimizeFunction(CFG* cfg) {
+    if (cfg == nullptr) return;
+
+    // Function-wide fixed-point loop combining all 6 passes
+    int round = 0;
+    while (round < 8) {
+        ++round;
+        bool roundChanged = false;
+
+        // Passes 1-3: Local constant folding, algebraic simplification, propagation
+        const NodeList<BasicBlock*>& blocks = cfg->blocks();
+        for (size_t b = 0; b < blocks.size(); ++b) {
+            int localIter = 0;
+            while (localIter < 16) {
+                ++localIter;
+                if (optimizeBasicBlockPass(blocks[b])) {
+                    roundChanged = true;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        // Pass 4: Constant branch folding
+        if (foldConstantBranches(cfg)) {
+            roundChanged = true;
+        }
+
+        // Pass 6: Unreachable CFG block pruning
+        int pruned = cfg->pruneUnreachableBlocks();
+        if (pruned > 0) {
+            stats_.blocksPruned += pruned;
+            roundChanged = true;
+        }
+
+        // Pass 5: Dead code elimination (iterated to catch chained dead temps)
+        while (eliminateDeadCode(cfg)) {
+            roundChanged = true;
+        }
+
+        if (!roundChanged) {
+            break;
         }
     }
 }

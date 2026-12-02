@@ -1,7 +1,7 @@
 # Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
 # source: 02_matrix_sensor_stats.citu
 # functions: 2
-# optimizations: 1 constants folded, 0 algebraic simplifications, 1 constants propagated, 3 copies propagated (1 pass(es))
+# optimizations: 1 constants folded, 0 algebraic simplifications, 1 constants propagated, 3 copies propagated, 0 branches folded, 1 dead instrs removed, 0 blocks pruned (1 pass(es))
 
 FUNCTION acceptReading(reading) -> bool:
   BLOCK B0 (ENTRY):
@@ -38,7 +38,6 @@ FUNCTION main() -> int:
     stopped = false
     PARAM "Enter "
     CALL __citu_print_string, 1
-    t0 = 6
     PARAM 6
     CALL __citu_print_int, 1
     PARAM " readings (999 marks the end):"

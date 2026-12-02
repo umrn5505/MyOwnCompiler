@@ -17,6 +17,9 @@ struct OptStats {
     int algebraicSimplifications;
     int constantsPropagated;
     int copiesPropagated;
+    int branchesFolded;
+    int deadInstructionsRemoved;
+    int blocksPruned;
     int passesRun;
 
     OptStats()
@@ -24,11 +27,15 @@ struct OptStats {
           algebraicSimplifications(0),
           constantsPropagated(0),
           copiesPropagated(0),
+          branchesFolded(0),
+          deadInstructionsRemoved(0),
+          blocksPruned(0),
           passesRun(0) {}
 
-    int totalLocalChanges() const {
+    int totalChanges() const {
         return constantsFolded + algebraicSimplifications +
-               constantsPropagated + copiesPropagated;
+               constantsPropagated + copiesPropagated +
+               branchesFolded + deadInstructionsRemoved + blocksPruned;
     }
 
     std::string summary() const;
@@ -70,20 +77,25 @@ public:
 
 // ============================================================================
 // IROptimizer — Machine-Independent Optimizer on Direct CFG + TAC
-// Local Basic-Block Passes:
+// Passes:
 //   1. Constant Folding (int, float, bool arithmetic, unary & relational ops)
 //   2. Algebraic Simplification (x+0, x-0, x*1, x/1, x*0, x-x)
 //   3. Local Constant & Copy Propagation (with reassignment invalidation)
+//   4. Constant Branch Folding (IF_FALSE/IF_TRUE on constant bool -> GOTO)
+//   5. Dead Code Elimination (unused temporaries & redundant self-copies)
+//   6. Unreachable Basic Block Pruning (CFG reachability cleanup from B0)
 // ============================================================================
 class IROptimizer {
 private:
     OptStats stats_;
 
-    // Literal classification & formatting helpers
+    // Literal & temporary classification helpers
     static bool isIntLiteral(const std::string& s, long long& outVal);
     static bool isFloatLiteral(const std::string& s, double& outVal);
     static bool isBoolLiteral(const std::string& s, bool& outVal);
     static bool isAnyLiteral(const std::string& s);
+    static bool isTempName(const std::string& s);
+    static bool isSideEffectFreeOp(const std::string& op);
     static std::string formatFloat(double val);
 
     // Single-instruction transformations
@@ -93,7 +105,11 @@ private:
     // Local basic-block pass (propagates, folds, and simplifies in one sweep)
     bool optimizeBasicBlockPass(BasicBlock* block);
 
-    // Fixed-point local optimization for one function CFG
+    // Function-wide CFG passes
+    bool foldConstantBranches(CFG* cfg);
+    bool eliminateDeadCode(CFG* cfg);
+
+    // Fixed-point optimization for one function CFG
     void optimizeFunction(CFG* cfg);
 
 public:
