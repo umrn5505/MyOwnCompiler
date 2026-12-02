@@ -1,0 +1,234 @@
+# Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
+# source: 02_matrix_sensor_stats.citu
+# functions: 2
+# optimizations: 1 constants folded, 0 algebraic simplifications, 1 constants propagated, 3 copies propagated (1 pass(es))
+
+FUNCTION acceptReading(reading) -> bool:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B2, B1]
+    validCount = 0
+    t0 = reading < 0
+    IF_FALSE t0 GOTO B1
+  BLOCK B1:
+    Preds: [B0] | Succs: [B3]
+    t1 = validCount + 1
+    validCount = t1
+    PARAM "Valid reading #"
+    CALL __citu_print_string, 1
+    PARAM t1
+    CALL __citu_print_int, 1
+    PARAM ": "
+    CALL __citu_print_string, 1
+    PARAM reading
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    RETURN true
+  BLOCK B2:
+    Preds: [B0] | Succs: [B3]
+    RETURN false
+  BLOCK B3 (EXIT):
+    Preds: [B2, B1] | Succs: []
+    (empty)
+
+FUNCTION main() -> int:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B1]
+    sum = 0
+    count = 0
+    stopped = false
+    PARAM "Enter "
+    CALL __citu_print_string, 1
+    t0 = 6
+    PARAM 6
+    CALL __citu_print_int, 1
+    PARAM " readings (999 marks the end):"
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    r = 0
+    GOTO B1
+  BLOCK B1:
+    Preds: [B0, B3] | Succs: [B2, B4]
+    t1 = r < 2
+    IF_FALSE t1 GOTO B4
+  BLOCK B2:
+    Preds: [B1] | Succs: [B5]
+    c = 0
+    GOTO B5
+  BLOCK B3:
+    Preds: [B8] | Succs: [B1]
+    t8 = r + 1
+    r = t8
+    GOTO B1
+  BLOCK B4:
+    Preds: [B1] | Succs: [B9]
+    CALL printDivider, 0
+    r = 0
+    GOTO B9
+  BLOCK B5:
+    Preds: [B2, B7] | Succs: [B6, B8]
+    t2 = c < 3
+    IF_FALSE t2 GOTO B8
+  BLOCK B6:
+    Preds: [B5] | Succs: [B7]
+    t3 = CALL __citu_input_int, 0
+    t4 = r * 3
+    t5 = t4 + c
+    t6 = t5 * 4
+    grid[t6] = t3
+    GOTO B7
+  BLOCK B7:
+    Preds: [B6] | Succs: [B5]
+    t7 = c + 1
+    c = t7
+    GOTO B5
+  BLOCK B8:
+    Preds: [B5] | Succs: [B3]
+    GOTO B3
+  BLOCK B9:
+    Preds: [B4, B11] | Succs: [B10, B12]
+    t9 = r < 2
+    IF_FALSE t9 GOTO B12
+  BLOCK B10:
+    Preds: [B9] | Succs: [B13]
+    c = 0
+    GOTO B13
+  BLOCK B11:
+    Preds: [B21] | Succs: [B9]
+    t21 = r + 1
+    r = t21
+    GOTO B9
+  BLOCK B12:
+    Preds: [B9, B22] | Succs: [B24, B25]
+    t22 = count > 0
+    IF_FALSE t22 GOTO B25
+  BLOCK B13:
+    Preds: [B10, B15] | Succs: [B14, B16]
+    t10 = c < 3
+    IF_FALSE t10 GOTO B16
+  BLOCK B14:
+    Preds: [B13] | Succs: [B18, B17]
+    t11 = r * 3
+    t12 = t11 + c
+    t13 = t12 * 4
+    t14 = grid[t13]
+    value = t14
+    t15 = t14 == 999
+    IF_FALSE t15 GOTO B17
+  BLOCK B15:
+    Preds: [B20, B19] | Succs: [B13]
+    t20 = c + 1
+    c = t20
+    GOTO B13
+  BLOCK B16:
+    Preds: [B13, B18] | Succs: [B22, B21]
+    IF_FALSE stopped GOTO B21
+  BLOCK B17:
+    Preds: [B14] | Succs: [B20, B19]
+    PARAM value
+    t16 = CALL acceptReading, 1
+    t17 = not t16
+    IF_FALSE t17 GOTO B19
+  BLOCK B18:
+    Preds: [B14] | Succs: [B16]
+    stopped = true
+    GOTO B16
+  BLOCK B19:
+    Preds: [B17] | Succs: [B15]
+    t18 = sum + value
+    sum = t18
+    t19 = count + 1
+    count = t19
+    GOTO B15
+  BLOCK B20:
+    Preds: [B17] | Succs: [B15]
+    PARAM "Skipping faulty reading at ["
+    CALL __citu_print_string, 1
+    PARAM r
+    CALL __citu_print_int, 1
+    PARAM "]["
+    CALL __citu_print_string, 1
+    PARAM c
+    CALL __citu_print_int, 1
+    PARAM "]"
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B15
+  BLOCK B21:
+    Preds: [B16] | Succs: [B11]
+    GOTO B11
+  BLOCK B22:
+    Preds: [B16] | Succs: [B12]
+    GOTO B12
+  BLOCK B23:
+    Preds: [B24, B25] | Succs: [B26]
+    row = 0
+    GOTO B26
+  BLOCK B24:
+    Preds: [B12] | Succs: [B23]
+    t23 = sum * 1.0
+    t24 = t23 / count
+    average = t24
+    PARAM "Valid readings: "
+    CALL __citu_print_string, 1
+    PARAM count
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    PARAM "Average: "
+    CALL __citu_print_string, 1
+    PARAM t24
+    CALL __citu_print_float, 1
+    CALL __citu_print_endl, 0
+    GOTO B23
+  BLOCK B25:
+    Preds: [B12] | Succs: [B23]
+    PARAM "No valid readings found."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B23
+  BLOCK B26:
+    Preds: [B23, B32] | Succs: [B27, B28]
+    t25 = row < 2
+    IF_FALSE t25 GOTO B28
+  BLOCK B27:
+    Preds: [B26] | Succs: [B29]
+    rowTotal = 0
+    c = 0
+    GOTO B29
+  BLOCK B28:
+    Preds: [B26] | Succs: [B33]
+    RETURN 0
+  BLOCK B29:
+    Preds: [B27, B31] | Succs: [B30, B32]
+    t26 = c < 3
+    IF_FALSE t26 GOTO B32
+  BLOCK B30:
+    Preds: [B29] | Succs: [B31]
+    t27 = row * 3
+    t28 = t27 + c
+    t29 = t28 * 4
+    t30 = grid[t29]
+    t31 = rowTotal + t30
+    rowTotal = t31
+    GOTO B31
+  BLOCK B31:
+    Preds: [B30] | Succs: [B29]
+    t32 = c + 1
+    c = t32
+    GOTO B29
+  BLOCK B32:
+    Preds: [B29] | Succs: [B26]
+    PARAM "Row "
+    CALL __citu_print_string, 1
+    PARAM row
+    CALL __citu_print_int, 1
+    PARAM " raw total = "
+    CALL __citu_print_string, 1
+    PARAM rowTotal
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    t33 = row + 1
+    row = t33
+    GOTO B26
+  BLOCK B33 (EXIT):
+    Preds: [B28] | Succs: []
+    (empty)

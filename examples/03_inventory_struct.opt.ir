@@ -1,0 +1,161 @@
+# Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
+# source: 03_inventory_struct.citu
+# functions: 2
+# optimizations: 0 constants folded, 0 algebraic simplifications, 0 constants propagated, 3 copies propagated (1 pass(es))
+
+FUNCTION calculateTotal(unitPrice, qty) -> float:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B1]
+    t0 = unitPrice * qty
+    subtotal = t0
+    t1 = t0 * 0.17
+    tax = t1
+    t2 = t0 + t1
+    RETURN t2
+  BLOCK B1 (EXIT):
+    Preds: [B0] | Succs: []
+    (empty)
+
+FUNCTION main() -> int:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B2, B3]
+    laptop[0] = 101
+    laptop[4] = 85000.0
+    laptop[8] = 4
+    laptop[12] = true
+    mouse[0] = 102
+    mouse[4] = 1500.5
+    mouse[8] = 0
+    mouse[12] = false
+    userQty = 0
+    PARAM "----- Inventory -----"
+    CALL printLine, 1
+    PARAM "Laptop #"
+    CALL __citu_print_string, 1
+    t0 = laptop[0]
+    PARAM t0
+    CALL __citu_print_int, 1
+    PARAM " costs "
+    CALL __citu_print_string, 1
+    t1 = laptop[4]
+    PARAM t1
+    CALL __citu_print_float, 1
+    CALL __citu_print_endl, 0
+    PARAM "Mouse #"
+    CALL __citu_print_string, 1
+    t2 = mouse[0]
+    PARAM t2
+    CALL __citu_print_int, 1
+    PARAM " costs "
+    CALL __citu_print_string, 1
+    t3 = mouse[4]
+    PARAM t3
+    CALL __citu_print_float, 1
+    CALL __citu_print_endl, 0
+    CALL printDivider, 0
+    PARAM "How many laptops do you want? "
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    t4 = CALL __citu_input_int, 0
+    userQty = t4
+    t5 = laptop[12]
+    t6 = not t5
+    IF_FALSE t6 GOTO B3
+  BLOCK B1:
+    Preds: [B2, B4, B6, B8] | Succs: [B12, B11]
+    t19 = mouse[12]
+    IF_TRUE t19 GOTO B12
+  BLOCK B2:
+    Preds: [B0] | Succs: [B1]
+    PARAM "Sorry, laptops are out of stock."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B1
+  BLOCK B3:
+    Preds: [B0] | Succs: [B4, B5]
+    t7 = userQty <= 0
+    IF_FALSE t7 GOTO B5
+  BLOCK B4:
+    Preds: [B3] | Succs: [B1]
+    PARAM "Quantity must be at least 1."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B1
+  BLOCK B5:
+    Preds: [B3] | Succs: [B6, B7]
+    t8 = laptop[8]
+    t9 = userQty > t8
+    IF_FALSE t9 GOTO B7
+  BLOCK B6:
+    Preds: [B5] | Succs: [B1]
+    PARAM "Only "
+    CALL __citu_print_string, 1
+    t10 = laptop[8]
+    PARAM t10
+    CALL __citu_print_int, 1
+    PARAM " laptops are available."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B1
+  BLOCK B7:
+    Preds: [B5] | Succs: [B9, B8]
+    t11 = laptop[4]
+    PARAM t11
+    PARAM userQty
+    t12 = CALL calculateTotal, 2
+    total = t12
+    t13 = laptop[8]
+    t14 = t13 - userQty
+    laptop[8] = t14
+    t15 = laptop[8]
+    t16 = t15 == 0
+    IF_FALSE t16 GOTO B8
+  BLOCK B8:
+    Preds: [B7, B9] | Succs: [B1]
+    PARAM "Total bill (incl. tax): "
+    CALL __citu_print_string, 1
+    PARAM total
+    CALL __citu_print_float, 1
+    CALL __citu_print_endl, 0
+    PARAM "Laptops left in stock: "
+    CALL __citu_print_string, 1
+    t17 = laptop[8]
+    PARAM t17
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    GOTO B1
+  BLOCK B9:
+    Preds: [B7] | Succs: [B8]
+    laptop[12] = false
+    GOTO B8
+  BLOCK B10:
+    Preds: [B14, B15] | Succs: [B16]
+    RETURN 0
+  BLOCK B11:
+    Preds: [B1] | Succs: [B13]
+    t20 = mouse[8]
+    t21 = t20 > 0
+    t18 = t21
+    GOTO B13
+  BLOCK B12:
+    Preds: [B1] | Succs: [B13]
+    t18 = true
+    GOTO B13
+  BLOCK B13:
+    Preds: [B11, B12] | Succs: [B14, B15]
+    IF_FALSE t18 GOTO B15
+  BLOCK B14:
+    Preds: [B13] | Succs: [B10]
+    PARAM "Mice are available too."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B10
+  BLOCK B15:
+    Preds: [B13] | Succs: [B10]
+    PARAM "Mice: restocking soon."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B10
+  BLOCK B16 (EXIT):
+    Preds: [B10] | Succs: []
+    (empty)

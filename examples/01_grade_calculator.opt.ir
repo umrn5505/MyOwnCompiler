@@ -1,0 +1,147 @@
+# Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
+# source: 01_grade_calculator.citu
+# functions: 2
+# optimizations: 0 constants folded, 0 algebraic simplifications, 1 constants propagated, 5 copies propagated (1 pass(es))
+
+FUNCTION addBonus(marks, bonus) -> int:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B2, B1]
+    t0 = marks + bonus
+    total = t0
+    t1 = t0 > 100
+    IF_FALSE t1 GOTO B1
+  BLOCK B1:
+    Preds: [B0, B2] | Succs: [B3]
+    RETURN total
+  BLOCK B2:
+    Preds: [B0] | Succs: [B1]
+    total = 100
+    GOTO B1
+  BLOCK B3 (EXIT):
+    Preds: [B1] | Succs: []
+    (empty)
+
+FUNCTION main() -> int:
+  BLOCK B0 (ENTRY):
+    Preds: [] | Succs: [B2, B3]
+    BONUS = 5
+    marks = 0
+    attendance = 0
+    grade = 'F'
+    PARAM "----- Student Grade Analyzer -----"
+    CALL printLine, 1
+    PARAM "Enter marks (0-100): "
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    t0 = CALL __citu_input_int, 0
+    marks = t0
+    PARAM "Enter attendance percentage: "
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    t1 = CALL __citu_input_int, 0
+    attendance = t1
+    PARAM t0
+    PARAM 5
+    t2 = CALL addBonus, 2
+    finalMarks = t2
+    t3 = t2 >= 50
+    passed = t3
+    PARAM "Final marks after bonus: "
+    CALL __citu_print_string, 1
+    PARAM t2
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    t5 = t2 >= 85
+    IF_FALSE t5 GOTO B3
+  BLOCK B1:
+    Preds: [B5, B10, B12, B13] | Succs: [B15, B16]
+    CALL printDivider, 0
+    t10 = grade == 'A'
+    IF_FALSE t10 GOTO B16
+  BLOCK B2:
+    Preds: [B0] | Succs: [B4]
+    t6 = attendance >= 75
+    t4 = t6
+    GOTO B4
+  BLOCK B3:
+    Preds: [B0] | Succs: [B4]
+    t4 = false
+    GOTO B4
+  BLOCK B4:
+    Preds: [B2, B3] | Succs: [B5, B6]
+    IF_FALSE t4 GOTO B6
+  BLOCK B5:
+    Preds: [B4] | Succs: [B1]
+    grade = 'A'
+    GOTO B1
+  BLOCK B6:
+    Preds: [B4] | Succs: [B7, B8]
+    t8 = finalMarks >= 70
+    IF_FALSE t8 GOTO B8
+  BLOCK B7:
+    Preds: [B6] | Succs: [B9]
+    t9 = attendance >= 75
+    t7 = t9
+    GOTO B9
+  BLOCK B8:
+    Preds: [B6] | Succs: [B9]
+    t7 = false
+    GOTO B9
+  BLOCK B9:
+    Preds: [B7, B8] | Succs: [B10, B11]
+    IF_FALSE t7 GOTO B11
+  BLOCK B10:
+    Preds: [B9] | Succs: [B1]
+    grade = 'B'
+    GOTO B1
+  BLOCK B11:
+    Preds: [B9] | Succs: [B12, B13]
+    IF_FALSE passed GOTO B13
+  BLOCK B12:
+    Preds: [B11] | Succs: [B1]
+    grade = 'C'
+    GOTO B1
+  BLOCK B13:
+    Preds: [B11] | Succs: [B1]
+    grade = 'F'
+    GOTO B1
+  BLOCK B14:
+    Preds: [B15, B17, B19, B20] | Succs: [B21]
+    RETURN 0
+  BLOCK B15:
+    Preds: [B1] | Succs: [B14]
+    PARAM "Grade A: Excellent work!"
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B14
+  BLOCK B16:
+    Preds: [B1] | Succs: [B17, B18]
+    t11 = grade == 'B'
+    IF_FALSE t11 GOTO B18
+  BLOCK B17:
+    Preds: [B16] | Succs: [B14]
+    PARAM "Grade B: Good job, keep it up."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B14
+  BLOCK B18:
+    Preds: [B16] | Succs: [B19, B20]
+    t12 = grade == 'C'
+    IF_FALSE t12 GOTO B20
+  BLOCK B19:
+    Preds: [B18] | Succs: [B14]
+    PARAM "Grade C: Passed."
+    CALL __citu_print_string, 1
+    CALL __citu_print_endl, 0
+    GOTO B14
+  BLOCK B20:
+    Preds: [B18] | Succs: [B14]
+    PARAM "Grade F: Failed. You needed at least "
+    CALL __citu_print_string, 1
+    PARAM 50
+    CALL __citu_print_int, 1
+    CALL __citu_print_endl, 0
+    GOTO B14
+  BLOCK B21 (EXIT):
+    Preds: [B14] | Succs: []
+    (empty)

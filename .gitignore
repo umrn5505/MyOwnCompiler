@@ -4,10 +4,12 @@ test_phase2_qa_qc
 test_phase3_qa_qc
 test_phase4_qa_qc
 test_phase5_qa_qc
+test_phase6_qa_qc
 test_phase2_qa_qc_asan
 test_phase3_qa_qc_asan
 test_phase4_qa_qc_asan
 test_phase5_qa_qc_asan
+test_phase6_qa_qc_asan
 *.dSYM/
 build/
 .DS_Store
@@ -21,5 +23,6 @@ tests/test_phase2_qa_qc.cpp
 tests/test_phase3_qa_qc.cpp
 tests/test_phase4_qa_qc.cpp
 tests/test_phase5_qa_qc.cpp
+tests/test_phase6_qa_qc.cpp
 doc/Phase2_QA_QC_Report.md
 STUDY_GUIDE_README.md

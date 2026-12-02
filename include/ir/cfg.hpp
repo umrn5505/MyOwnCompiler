@@ -156,6 +156,7 @@ public:
     }
 
     const NodeList<CFG*>& functions() const { return functions_; }
+    NodeList<CFG*>& functions() { return functions_; }
     size_t functionCount() const { return functions_.size(); }
 
     std::string formatIR(const std::string& sourceFileName = "") const {
@@ -165,6 +166,27 @@ public:
             out << "# source: " << sourceFileName << "\n";
         }
         out << "# functions: " << functions_.size() << "\n\n";
+        for (size_t i = 0; i < functions_.size(); ++i) {
+            out << functions_[i]->format();
+            if (i + 1 < functions_.size()) {
+                out << "\n";
+            }
+        }
+        return out.str();
+    }
+
+    std::string formatOptIR(const std::string& sourceFileName = "",
+                            const std::string& optSummary = "") const {
+        std::ostringstream out;
+        out << "# Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)\n";
+        if (!sourceFileName.empty()) {
+            out << "# source: " << sourceFileName << "\n";
+        }
+        out << "# functions: " << functions_.size() << "\n";
+        if (!optSummary.empty()) {
+            out << "# optimizations: " << optSummary << "\n";
+        }
+        out << "\n";
         for (size_t i = 0; i < functions_.size(); ++i) {
             out << functions_[i]->format();
             if (i + 1 < functions_.size()) {
@@ -184,6 +206,20 @@ public:
             return false;
         }
         out << formatIR(sourceFileName);
+        return true;
+    }
+
+    bool writeOptIRFile(const std::string& sourceFileName,
+                        const std::string& outputPath,
+                        const std::string& optSummary,
+                        ErrorList& errors) const {
+        std::ofstream out(outputPath);
+        if (!out.is_open()) {
+            errors.reportError(ErrorPhase::Semantic, outputPath, 1, 1,
+                               "unable to write optimized IR file '" + outputPath + "'");
+            return false;
+        }
+        out << formatOptIR(sourceFileName, optSummary);
         return true;
     }
 };
