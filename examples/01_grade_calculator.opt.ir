@@ -1,7 +1,7 @@
 # Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
 # source: 01_grade_calculator.citu
 # functions: 2
-# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 1 constants propagated, 5 copies propagated, 0 branches folded, 0 dead instrs removed, 0 blocks pruned (1 pass(es))
+# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 1 constants propagated, 5 copies propagated, 0 branches folded, 5 dead instrs removed, 0 blocks pruned (1 pass(es))
 
 FUNCTION addBonus(marks, bonus) -> int:
   BLOCK B0 (ENTRY):
@@ -24,17 +24,12 @@ FUNCTION addBonus(marks, bonus) -> int:
 FUNCTION main() -> int:
   BLOCK B0 (ENTRY):
     Preds: [] | Succs: [B2, B3]
-    BONUS = 5
-    marks = 0
-    attendance = 0
-    grade = 'F'
     PARAM "----- Student Grade Analyzer -----"
     CALL printLine, 1
     PARAM "Enter marks (0-100): "
     CALL __citu_print_string, 1
     CALL __citu_print_endl, 0
     t0 = CALL __citu_input_int, 0
-    marks = t0
     PARAM "Enter attendance percentage: "
     CALL __citu_print_string, 1
     CALL __citu_print_endl, 0

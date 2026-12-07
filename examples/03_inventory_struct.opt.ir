@@ -1,15 +1,13 @@
 # Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
 # source: 03_inventory_struct.citu
 # functions: 2
-# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 0 constants propagated, 3 copies propagated, 0 branches folded, 0 dead instrs removed, 0 blocks pruned (1 pass(es))
+# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 0 constants propagated, 3 copies propagated, 0 branches folded, 3 dead instrs removed, 0 blocks pruned (1 pass(es))
 
 FUNCTION calculateTotal(unitPrice, qty) -> float:
   BLOCK B0 (ENTRY):
     Preds: [] | Succs: [B1]
     t0 = unitPrice * qty
-    subtotal = t0
     t1 = t0 * 0.17
-    tax = t1
     t2 = t0 + t1
     RETURN t2
   BLOCK B1 (EXIT):
@@ -27,7 +25,6 @@ FUNCTION main() -> int:
     mouse[4] = 1500.5
     mouse[8] = 0
     mouse[12] = false
-    userQty = 0
     PARAM "----- Inventory -----"
     CALL printLine, 1
     PARAM "Laptop #"

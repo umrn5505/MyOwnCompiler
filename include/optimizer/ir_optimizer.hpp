@@ -1,10 +1,8 @@
 #ifndef CITU_IR_OPTIMIZER_HPP
 #define CITU_IR_OPTIMIZER_HPP
 
-#include "../common/node_list.hpp"
-#include "../ir/basic_block.hpp"
 #include "../ir/cfg.hpp"
-#include "../ir/tac.hpp"
+#include "global_optimizer.hpp"
 #include "local_optimizer.hpp"
 #include <string>
 
@@ -47,25 +45,22 @@ struct OptStats {
 // ============================================================================
 // IROptimizer — Machine-Independent Pass Manager on Direct CFG + TAC
 // Coordinates:
-//   - LocalOptimizer (Sub-Phase 6.1): intra-block constant folding, constant &
+//   - LocalOptimizer  (Sub-Phase 6.1): intra-block constant folding, constant &
 //     copy propagation, algebraic simplification, and peephole strength reduction.
-//   - CFG-level cleanup passes (to be extended in Sub-Phases 6.2 & 6.3 with
-//     DataFlowAnalyzer liveness IN/OUT, global DCE, and LICM).
+//   - GlobalOptimizer (Sub-Phase 6.2): DataFlowAnalyzer liveness IN/OUT,
+//     backward instruction-level DCE, constant branch folding & block pruning.
+//   - Loop optimizations / LICM (Sub-Phase 6.3, next).
 // ============================================================================
 class IROptimizer {
 private:
-    OptStats       stats_;
-    LocalOptimizer localOpt_;
+    OptStats        stats_;
+    LocalOptimizer  localOpt_;
+    GlobalOptimizer globalOpt_;
 
-    static bool isTempName(const std::string& s);
-    static bool isSideEffectFreeOp(const std::string& op);
-
-    bool foldConstantBranches(CFG* cfg);
-    bool eliminateDeadCode(CFG* cfg);
     void optimizeFunction(CFG* cfg);
 
 public:
-    IROptimizer() : stats_(), localOpt_() {}
+    IROptimizer() : stats_(), localOpt_(), globalOpt_() {}
 
     // Run machine-independent optimizations in-place over all function CFGs
     void optimize(IRProgram& program);

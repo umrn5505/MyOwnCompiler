@@ -269,6 +269,9 @@ void IRGenerator::visit(BlockNode& node) {
 
 void IRGenerator::visit(VarDeclNode& node) {
     if (currentBlock_ == nullptr) return;
+    if (node.isStatic && currentCFG_ != nullptr) {
+        currentCFG_->addPersistentVar(node.name);
+    }
     if (node.initializer != nullptr) {
         std::string rhs = evalExpr(node.initializer);
         currentBlock_->emit("=", rhs, "", node.name);

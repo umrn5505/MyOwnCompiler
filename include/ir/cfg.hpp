@@ -20,6 +20,7 @@ private:
     std::string           functionName_;
     std::string           returnType_;
     NodeList<std::string> paramNames_;
+    NodeList<std::string> persistentVars_; // static locals whose values must survive exit
     NodeList<BasicBlock*> blocks_;
     BasicBlock*           entryBlock_;
     BasicBlock*           exitBlock_;
@@ -41,6 +42,7 @@ public:
         : functionName_(funcName),
           returnType_(retType),
           paramNames_(),
+          persistentVars_(),
           blocks_(),
           entryBlock_(nullptr),
           exitBlock_(nullptr),
@@ -140,6 +142,15 @@ public:
     void addParamName(const std::string& param) {
         paramNames_.push_back(param);
     }
+
+    void addPersistentVar(const std::string& varName) {
+        for (size_t i = 0; i < persistentVars_.size(); ++i) {
+            if (persistentVars_[i] == varName) return;
+        }
+        persistentVars_.push_back(varName);
+    }
+
+    const NodeList<std::string>& persistentVars() const { return persistentVars_; }
 
     void setExitBlock(BasicBlock* exitBlk) { exitBlock_ = exitBlk; }
 
