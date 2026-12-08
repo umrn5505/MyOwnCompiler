@@ -29,6 +29,7 @@ public:
 
     void reset(size_t numBits);
     void clearAll();
+    void setAll();
 
     void set(size_t bit);
     void clear(size_t bit);
@@ -36,6 +37,9 @@ public:
 
     // this = this U other; returns true if any bit changed
     bool unionWith(const BitVector& other);
+
+    // this = this & other; returns true if any bit changed
+    bool intersectWith(const BitVector& other);
 
     // Returns (this \ other) as a new BitVector
     BitVector difference(const BitVector& other) const;
@@ -98,11 +102,47 @@ public:
 };
 
 // ============================================================================
-// DataFlowAnalyzer — Backward CFG Liveness Data-Flow Engine (Sub-Phase 6.2)
-// Computes:
-//   OUT[B] = Union_{S in succ(B)} IN[S]   (plus persistent/static vars at EXIT)
-//   IN[B]  = USE[B] U (OUT[B] - DEF[B])
-// Iterated until fixed point.
+// DominatorInfo — Per-Block Dominator Sets (DOM[B]) for Loop Detection & LICM
+// ============================================================================
+class DominatorInfo {
+private:
+    NodeList<const BasicBlock*> blocks_;
+    NodeList<BitVector>         dom_;
+
+public:
+    DominatorInfo() : blocks_(), dom_() {}
+
+    void init(const CFG* cfg);
+    int findBlockIndex(const BasicBlock* blk) const;
+    size_t blockCount() const { return blocks_.size(); }
+
+    BitVector& domSet(size_t idx) { return dom_[idx]; }
+    const BitVector& domSet(size_t idx) const { return dom_[idx]; }
+
+    // Returns true iff block 'a' dominates block 'b' (a in DOM[b])
+    bool dominates(const BasicBlock* a, const BasicBlock* b) const;
+};
+
+// ============================================================================
+// NaturalLoop — Single-Header Natural Loop Identified via Back-Edge (Latch->H)
+// ============================================================================
+struct NaturalLoop {
+    BasicBlock*           header;
+    NodeList<BasicBlock*> body;    // includes header and all loop blocks
+    NodeList<BasicBlock*> latches; // blocks with back-edge to header
+
+    NaturalLoop() : header(nullptr), body(), latches() {}
+
+    bool contains(const BasicBlock* blk) const {
+        for (size_t i = 0; i < body.size(); ++i) {
+            if (body[i] == blk) return true;
+        }
+        return false;
+    }
+};
+
+// ============================================================================
+// DataFlowAnalyzer — CFG Liveness, Dominators & Natural Loop Engine
 // ============================================================================
 class DataFlowAnalyzer {
 public:
@@ -113,6 +153,12 @@ public:
 
     // Run full backward liveness analysis on a function's CFG
     static LivenessInfo analyzeLiveness(const CFG* cfg);
+
+    // Compute dominator sets DOM[B] for every BasicBlock in cfg
+    static DominatorInfo computeDominators(const CFG* cfg);
+
+    // Detect all natural loops sorted from innermost (smallest body) to outermost
+    static NodeList<NaturalLoop> findNaturalLoops(const CFG* cfg);
 };
 
 } // namespace citu

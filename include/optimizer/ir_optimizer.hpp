@@ -20,6 +20,8 @@ struct OptStats {
     int branchesFolded;
     int deadInstructionsRemoved;
     int blocksPruned;
+    int invariantsHoisted;
+    int preHeadersCreated;
     int passesRun;
 
     OptStats()
@@ -31,12 +33,15 @@ struct OptStats {
           branchesFolded(0),
           deadInstructionsRemoved(0),
           blocksPruned(0),
+          invariantsHoisted(0),
+          preHeadersCreated(0),
           passesRun(0) {}
 
     int totalChanges() const {
         return constantsFolded + algebraicSimplifications + strengthReductions +
                constantsPropagated + copiesPropagated +
-               branchesFolded + deadInstructionsRemoved + blocksPruned;
+               branchesFolded + deadInstructionsRemoved +
+               blocksPruned + invariantsHoisted;
     }
 
     std::string summary() const;

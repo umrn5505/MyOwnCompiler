@@ -87,6 +87,39 @@ public:
         return nullptr;
     }
 
+    // Create a dedicated loop PREHEADER block, redirect all outside predecessors
+    // of 'header' to jump into the pre-header, and wire preHeader -> header.
+    BasicBlock* insertPreHeader(BasicBlock* header,
+                                const NodeList<BasicBlock*>& outsidePreds) {
+        if (header == nullptr || outsidePreds.empty()) return nullptr;
+
+        BasicBlock* preHeader = createBlock();
+        preHeader->setPreHeader(true);
+
+        for (size_t i = 0; i < outsidePreds.size(); ++i) {
+            BasicBlock* pred = outsidePreds[i];
+            if (pred == nullptr) continue;
+
+            disconnect(pred, header);
+            connect(pred, preHeader);
+
+            // Rewrite any jump targeting header->label() to target preHeader->label()
+            NodeList<Quadruple>& pInsns = pred->instructions();
+            if (!pInsns.empty()) {
+                Quadruple& last = pInsns[pInsns.size() - 1];
+                if ((last.op == "GOTO" || last.op == "IF_FALSE_GOTO" ||
+                     last.op == "IF_TRUE_GOTO") &&
+                    last.result == header->label()) {
+                    last.result = preHeader->label();
+                }
+            }
+        }
+
+        preHeader->emit("GOTO", "", "", header->label());
+        connect(preHeader, header);
+        return preHeader;
+    }
+
     // Prune all BasicBlocks unreachable from entryBlock_ via BFS over successors_
     // Returns the number of pruned blocks.
     int pruneUnreachableBlocks() {
@@ -183,6 +216,7 @@ public:
             const BasicBlock* blk = blocks_[i];
             out << "  BLOCK " << blk->label();
             if (blk == entryBlock_) out << " (ENTRY)";
+            if (blk->isPreHeader()) out << " (PREHEADER)";
             if (blk == exitBlock_)  out << " (EXIT)";
             out << ":\n";
             out << "    Preds: " << formatBlockList(blk->predecessors())

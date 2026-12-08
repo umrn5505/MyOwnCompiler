@@ -16,6 +16,7 @@ class BasicBlock {
 private:
     int                   id_;
     std::string           label_;
+    bool                  isPreHeader_;
     NodeList<Quadruple>   instructions_;
     NodeList<BasicBlock*> predecessors_;
     NodeList<BasicBlock*> successors_;
@@ -44,6 +45,7 @@ public:
     explicit BasicBlock(int id)
         : id_(id),
           label_("B" + std::to_string(id)),
+          isPreHeader_(false),
           instructions_(),
           predecessors_(),
           successors_() {}
@@ -101,6 +103,8 @@ public:
 
     int id() const { return id_; }
     const std::string& label() const { return label_; }
+    bool isPreHeader() const { return isPreHeader_; }
+    void setPreHeader(bool flag) { isPreHeader_ = flag; }
     const NodeList<Quadruple>& instructions() const { return instructions_; }
     NodeList<Quadruple>& instructions() { return instructions_; }
     const NodeList<BasicBlock*>& predecessors() const { return predecessors_; }

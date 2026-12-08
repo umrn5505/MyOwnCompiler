@@ -13,7 +13,8 @@ std::string OptStats::summary() const {
         << copiesPropagated << " copies propagated, "
         << branchesFolded << " branches folded, "
         << deadInstructionsRemoved << " dead instrs removed, "
-        << blocksPruned << " blocks pruned ("
+        << blocksPruned << " blocks pruned, "
+        << invariantsHoisted << " loop invariants hoisted ("
         << passesRun << " pass(es))";
     return out.str();
 }
@@ -64,6 +65,8 @@ void IROptimizer::optimize(IRProgram& program) {
     stats_.branchesFolded = gs.branchesFolded;
     stats_.deadInstructionsRemoved = gs.deadInstructionsRemoved;
     stats_.blocksPruned = gs.blocksPruned;
+    stats_.invariantsHoisted = gs.invariantsHoisted;
+    stats_.preHeadersCreated = gs.preHeadersCreated;
 }
 
 } // namespace citu

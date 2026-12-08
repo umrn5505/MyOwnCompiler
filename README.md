@@ -37,7 +37,7 @@ We have completed **Phase 1 (Specification & Design)**, **Phase 2 (Preprocessor 
 - **[doc/Phase3_Parser_and_AST_Design.md](doc/Phase3_Parser_and_AST_Design.md)** — Phase 3 modular architecture, Recursive Descent Parser rules, custom `NodeList<T>` & `ASTVisitor` forward-pass design, and `.parsetree` / `.ast` formats.
 - **[doc/Phase4_Semantic_Analyzer_Design.md](doc/Phase4_Semantic_Analyzer_Design.md)** — Phase 4 custom `ScopeTable` / `SymbolTable`, type checking, `auto` inference, multidimensional array & struct validation, `const` immutability, control-flow checks, and `.symtab` emitter.
 - **[doc/Phase5_IR_and_CFG_Design.md](doc/Phase5_IR_and_CFG_Design.md)** — Phase 5 Direct CFG generation (`Quadruple`, `BasicBlock`, `CFG`, `IRProgram`), branching/loop/short-circuit wiring, multidimensional array & struct offset lowering, and `.ir` serializer.
-- **[doc/Phase6_IR_Optimizer_Design.md](doc/Phase6_IR_Optimizer_Design.md)** — Phase 6 Machine-Independent IR Optimizer (constant folding, algebraic simplification, local propagation, constant branch folding, dead code elimination, unreachable block pruning, and `.opt.ir` output).
+- **[doc/Phase6_IR_Optimizer_Design.md](doc/Phase6_IR_Optimizer_Design.md)** — Phase 6 Machine-Independent IR Optimizer (local folding/propagation/strength reduction, custom `BitVector` CFG liveness & dominator analysis, global DCE, constant branch folding, unreachable block pruning, Loop-Invariant Code Motion with `PREHEADER` hoisting, and `.opt.ir` output).
 
 ## Quick Start (Build & Run Phase 6)
 
@@ -109,7 +109,10 @@ MyOwnCompiler/
 │   │   ├── cfg.hpp                        Function CFG, IRProgram & .ir / .opt.ir serializer
 │   │   └── ir_generator.hpp               Direct CFG IRGenerator (ASTVisitor) declarations
 │   └── optimizer/
-│       └── ir_optimizer.hpp               IROptimizer, OptStats & custom OptBindingTable
+│       ├── local_optimizer.hpp            LocalOptimizer & custom LocalBindingTable
+│       ├── data_flow.hpp                  Custom BitVector, LivenessInfo, DominatorInfo & NaturalLoop
+│       ├── global_optimizer.hpp           GlobalOptimizer (liveness DCE, branch folding, LICM)
+│       └── ir_optimizer.hpp               IROptimizer pass manager & OptStats
 ├── src/
 │   ├── lexer/
 │   │   ├── preprocessor.cpp               comment stripping, #include, #define, #line emission
@@ -124,7 +127,10 @@ MyOwnCompiler/
 │   ├── ir/
 │   │   └── ir_generator.cpp               direct CFG wiring, short-circuit, array/struct/call lowering
 │   ├── optimizer/
-│   │   └── ir_optimizer.cpp               constant/branch folding, algebraic, propagation, DCE, pruning
+│   │   ├── local_optimizer.cpp            intra-block folding, propagation, algebraic & strength reduction
+│   │   ├── data_flow.cpp                  BitVector, CFG liveness IN/OUT, dominators & natural loops
+│   │   ├── global_optimizer.cpp           liveness DCE, constant branch folding, pruning & LICM
+│   │   └── ir_optimizer.cpp               machine-independent fixed-point pass orchestration
 │   └── main.cpp                           unified CLI driver (--emit-prep/.../ir/opt-ir/all)
 ├── examples/
 │   ├── io.citu                            helper module prototypes

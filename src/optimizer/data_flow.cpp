@@ -67,6 +67,17 @@ void BitVector::clearAll() {
     }
 }
 
+void BitVector::setAll() {
+    for (size_t i = 0; i < numWords_; ++i) {
+        words_[i] = ~0ULL;
+    }
+    // Mask off unused trailing bits in the final word so count() & equals() stay exact
+    size_t rem = numBits_ % 64;
+    if (rem != 0 && numWords_ > 0) {
+        words_[numWords_ - 1] &= ((1ULL << rem) - 1ULL);
+    }
+}
+
 void BitVector::set(size_t bit) {
     if (bit >= numBits_) return;
     words_[bit / 64] |= (1ULL << (bit % 64));
@@ -87,6 +98,19 @@ bool BitVector::unionWith(const BitVector& other) {
     size_t limit = (numWords_ < other.numWords_) ? numWords_ : other.numWords_;
     for (size_t i = 0; i < limit; ++i) {
         uint64_t updated = words_[i] | other.words_[i];
+        if (updated != words_[i]) {
+            words_[i] = updated;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+bool BitVector::intersectWith(const BitVector& other) {
+    bool changed = false;
+    size_t limit = (numWords_ < other.numWords_) ? numWords_ : other.numWords_;
+    for (size_t i = 0; i < limit; ++i) {
+        uint64_t updated = words_[i] & other.words_[i];
         if (updated != words_[i]) {
             words_[i] = updated;
             changed = true;
@@ -392,6 +416,168 @@ LivenessInfo DataFlowAnalyzer::analyzeLiveness(const CFG* cfg) {
 
     info.setIterations(iterations);
     return info;
+}
+
+// ============================================================================
+// DominatorInfo & Dominator Fixed-Point Analysis
+//   DOM[entry] = {entry}
+//   DOM[b]     = {b} U (Intersection_{p in pred(b)} DOM[p])
+// ============================================================================
+void DominatorInfo::init(const CFG* cfg) {
+    blocks_.clear();
+    dom_.clear();
+    if (cfg == nullptr) return;
+    const NodeList<BasicBlock*>& cfgBlocks = cfg->blocks();
+    for (size_t i = 0; i < cfgBlocks.size(); ++i) {
+        blocks_.push_back(cfgBlocks[i]);
+        dom_.push_back(BitVector(cfgBlocks.size()));
+    }
+}
+
+int DominatorInfo::findBlockIndex(const BasicBlock* blk) const {
+    for (size_t i = 0; i < blocks_.size(); ++i) {
+        if (blocks_[i] == blk) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+bool DominatorInfo::dominates(const BasicBlock* a, const BasicBlock* b) const {
+    int aIdx = findBlockIndex(a);
+    int bIdx = findBlockIndex(b);
+    if (aIdx < 0 || bIdx < 0) return false;
+    return dom_[static_cast<size_t>(bIdx)].test(static_cast<size_t>(aIdx));
+}
+
+DominatorInfo DataFlowAnalyzer::computeDominators(const CFG* cfg) {
+    DominatorInfo info;
+    if (cfg == nullptr || cfg->blockCount() == 0) return info;
+
+    info.init(cfg);
+    const NodeList<BasicBlock*>& blocks = cfg->blocks();
+    int entryIdx = info.findBlockIndex(cfg->entryBlock());
+    if (entryIdx < 0) entryIdx = 0;
+
+    for (size_t i = 0; i < blocks.size(); ++i) {
+        if (static_cast<int>(i) == entryIdx) {
+            info.domSet(i).clearAll();
+            info.domSet(i).set(i);
+        } else {
+            info.domSet(i).setAll();
+        }
+    }
+
+    bool changed = true;
+    int iter = 0;
+    while (changed && iter < 128) {
+        changed = false;
+        ++iter;
+        for (size_t i = 0; i < blocks.size(); ++i) {
+            if (static_cast<int>(i) == entryIdx) continue;
+            const NodeList<BasicBlock*>& preds = blocks[i]->predecessors();
+            if (preds.empty()) {
+                BitVector onlySelf(blocks.size());
+                onlySelf.set(i);
+                if (!onlySelf.equals(info.domSet(i))) {
+                    info.domSet(i) = onlySelf;
+                    changed = true;
+                }
+                continue;
+            }
+
+            BitVector newDom(blocks.size());
+            newDom.setAll();
+            for (size_t p = 0; p < preds.size(); ++p) {
+                int pIdx = info.findBlockIndex(preds[p]);
+                if (pIdx >= 0) {
+                    newDom.intersectWith(info.domSet(static_cast<size_t>(pIdx)));
+                }
+            }
+            newDom.set(i);
+            if (!newDom.equals(info.domSet(i))) {
+                info.domSet(i) = newDom;
+                changed = true;
+            }
+        }
+    }
+
+    return info;
+}
+
+// ============================================================================
+// Natural Loop Detection (Back-Edges latch -> header where header dom latch)
+// ============================================================================
+NodeList<NaturalLoop> DataFlowAnalyzer::findNaturalLoops(const CFG* cfg) {
+    NodeList<NaturalLoop> loops;
+    if (cfg == nullptr || cfg->blockCount() == 0) return loops;
+
+    DominatorInfo dom = computeDominators(cfg);
+    const NodeList<BasicBlock*>& blocks = cfg->blocks();
+
+    auto findOrAddLoop = [&](BasicBlock* header) -> size_t {
+        for (size_t i = 0; i < loops.size(); ++i) {
+            if (loops[i].header == header) return i;
+        }
+        NaturalLoop nl;
+        nl.header = header;
+        nl.body.push_back(header);
+        loops.push_back(nl);
+        return loops.size() - 1;
+    };
+
+    for (size_t b = 0; b < blocks.size(); ++b) {
+        BasicBlock* latch = blocks[b];
+        const NodeList<BasicBlock*>& succs = latch->successors();
+        for (size_t s = 0; s < succs.size(); ++s) {
+            BasicBlock* header = succs[s];
+            if (header == nullptr || !dom.dominates(header, latch)) {
+                continue;
+            }
+
+            // Found back-edge latch -> header
+            size_t loopIdx = findOrAddLoop(header);
+            NaturalLoop& loop = loops[loopIdx];
+
+            bool latchRecorded = false;
+            for (size_t l = 0; l < loop.latches.size(); ++l) {
+                if (loop.latches[l] == latch) latchRecorded = true;
+            }
+            if (!latchRecorded) {
+                loop.latches.push_back(latch);
+            }
+
+            // Reverse-BFS from latch through predecessors stopping at header
+            NodeList<BasicBlock*> worklist;
+            if (!loop.contains(latch)) {
+                loop.body.push_back(latch);
+                worklist.push_back(latch);
+            }
+            size_t head = 0;
+            while (head < worklist.size()) {
+                BasicBlock* curr = worklist[head++];
+                const NodeList<BasicBlock*>& preds = curr->predecessors();
+                for (size_t p = 0; p < preds.size(); ++p) {
+                    BasicBlock* pred = preds[p];
+                    if (pred != nullptr && !loop.contains(pred)) {
+                        loop.body.push_back(pred);
+                        worklist.push_back(pred);
+                    }
+                }
+            }
+        }
+    }
+
+    // Sort innermost (smallest body) to outermost (insertion sort on NodeList)
+    for (size_t i = 1; i < loops.size(); ++i) {
+        NaturalLoop key = loops[i];
+        size_t j = i;
+        while (j > 0 && loops[j - 1].body.size() > key.body.size()) {
+            loops[j] = loops[j - 1];
+            --j;
+        }
+        loops[j] = key;
+    }
+
+    return loops;
 }
 
 } // namespace citu

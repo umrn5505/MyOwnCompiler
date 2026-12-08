@@ -1,7 +1,7 @@
 # Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
 # source: 02_matrix_sensor_stats.citu
 # functions: 2
-# optimizations: 1 constants folded, 0 algebraic simplifications, 0 strength reductions, 1 constants propagated, 3 copies propagated, 0 branches folded, 2 dead instrs removed, 0 blocks pruned (1 pass(es))
+# optimizations: 1 constants folded, 0 algebraic simplifications, 0 strength reductions, 1 constants propagated, 3 copies propagated, 0 branches folded, 2 dead instrs removed, 0 blocks pruned, 3 loop invariants hoisted (1 pass(es))
 
 FUNCTION acceptReading(reading) -> bool:
   BLOCK B0 (ENTRY):
@@ -50,9 +50,9 @@ FUNCTION main() -> int:
     t1 = r < 2
     IF_FALSE t1 GOTO B4
   BLOCK B2:
-    Preds: [B1] | Succs: [B5]
+    Preds: [B1] | Succs: [B34]
     c = 0
-    GOTO B5
+    GOTO B34
   BLOCK B3:
     Preds: [B8] | Succs: [B1]
     t8 = r + 1
@@ -64,13 +64,12 @@ FUNCTION main() -> int:
     r = 0
     GOTO B9
   BLOCK B5:
-    Preds: [B2, B7] | Succs: [B6, B8]
+    Preds: [B7, B34] | Succs: [B6, B8]
     t2 = c < 3
     IF_FALSE t2 GOTO B8
   BLOCK B6:
     Preds: [B5] | Succs: [B7]
     t3 = CALL __citu_input_int, 0
-    t4 = r * 3
     t5 = t4 + c
     t6 = t5 * 4
     grid[t6] = t3
@@ -88,9 +87,9 @@ FUNCTION main() -> int:
     t9 = r < 2
     IF_FALSE t9 GOTO B12
   BLOCK B10:
-    Preds: [B9] | Succs: [B13]
+    Preds: [B9] | Succs: [B36]
     c = 0
-    GOTO B13
+    GOTO B36
   BLOCK B11:
     Preds: [B21] | Succs: [B9]
     t21 = r + 1
@@ -101,12 +100,11 @@ FUNCTION main() -> int:
     t22 = count > 0
     IF_FALSE t22 GOTO B25
   BLOCK B13:
-    Preds: [B10, B15] | Succs: [B14, B16]
+    Preds: [B15, B36] | Succs: [B14, B16]
     t10 = c < 3
     IF_FALSE t10 GOTO B16
   BLOCK B14:
     Preds: [B13] | Succs: [B18, B17]
-    t11 = r * 3
     t12 = t11 + c
     t13 = t12 * 4
     t14 = grid[t13]
@@ -188,20 +186,19 @@ FUNCTION main() -> int:
     t25 = row < 2
     IF_FALSE t25 GOTO B28
   BLOCK B27:
-    Preds: [B26] | Succs: [B29]
+    Preds: [B26] | Succs: [B35]
     rowTotal = 0
     c = 0
-    GOTO B29
+    GOTO B35
   BLOCK B28:
     Preds: [B26] | Succs: [B33]
     RETURN 0
   BLOCK B29:
-    Preds: [B27, B31] | Succs: [B30, B32]
+    Preds: [B31, B35] | Succs: [B30, B32]
     t26 = c < 3
     IF_FALSE t26 GOTO B32
   BLOCK B30:
     Preds: [B29] | Succs: [B31]
-    t27 = row * 3
     t28 = t27 + c
     t29 = t28 * 4
     t30 = grid[t29]
@@ -230,3 +227,15 @@ FUNCTION main() -> int:
   BLOCK B33 (EXIT):
     Preds: [B28] | Succs: []
     (empty)
+  BLOCK B34 (PREHEADER):
+    Preds: [B2] | Succs: [B5]
+    t4 = r * 3
+    GOTO B5
+  BLOCK B35 (PREHEADER):
+    Preds: [B27] | Succs: [B29]
+    t27 = row * 3
+    GOTO B29
+  BLOCK B36 (PREHEADER):
+    Preds: [B10] | Succs: [B13]
+    t11 = r * 3
+    GOTO B13

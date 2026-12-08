@@ -15,33 +15,38 @@ struct GlobalOptStats {
     int branchesFolded;
     int deadInstructionsRemoved;
     int blocksPruned;
+    int invariantsHoisted;
+    int preHeadersCreated;
     int livenessRuns;
 
     GlobalOptStats()
         : branchesFolded(0),
           deadInstructionsRemoved(0),
           blocksPruned(0),
+          invariantsHoisted(0),
+          preHeadersCreated(0),
           livenessRuns(0) {}
 
     int totalChanges() const {
-        return branchesFolded + deadInstructionsRemoved + blocksPruned;
+        return branchesFolded + deadInstructionsRemoved +
+               blocksPruned + invariantsHoisted;
     }
 };
 
 // ============================================================================
-// GlobalOptimizer — CFG-Wide Data-Flow Optimizer (Sub-Phase 6.2)
-// Uses DataFlowAnalyzer's backward liveness (IN[B] / OUT[B]) to perform:
+// GlobalOptimizer — CFG-Wide Data-Flow & Loop Optimizer (Sub-Phases 6.2 & 6.3)
+// Uses DataFlowAnalyzer's liveness (IN/OUT) and dominators (DOM) to perform:
 //   1. Constant Branch Folding (IF_FALSE/IF_TRUE on constant bool -> GOTO)
 //   2. Unreachable Basic Block Pruning (BFS from entry B0)
-//   3. Liveness-Driven Dead Code Elimination (removes dead temporaries,
-//      dead/overwritten local variable writes, and self-copies while
-//      preserving CALL, PARAM, RETURN, []=, jumps, and static locals)
+//   3. Liveness-Driven Dead Code Elimination
+//   4. Loop-Invariant Code Motion (LICM) with PREHEADER insertion
 // ============================================================================
 class GlobalOptimizer {
 private:
     GlobalOptStats stats_;
 
     static bool isSideEffectFreeOp(const std::string& op);
+    static bool isPureHoistableOp(const std::string& op);
 
 public:
     GlobalOptimizer() : stats_() {}
@@ -58,7 +63,10 @@ public:
     // Backward instruction-level DCE powered by CFG Liveness (IN[B] / OUT[B])
     bool eliminateDeadCode(CFG* cfg);
 
-    // Run one full global sweep (branch folding -> block pruning -> iterated liveness DCE)
+    // Sub-Phase 6.3: Detect natural loops and hoist pure loop-invariant TAC into PREHEADERs
+    bool hoistLoopInvariants(CFG* cfg);
+
+    // Run one full global sweep (branch folding -> pruning -> LICM -> iterated liveness DCE)
     bool optimizeCFG(CFG* cfg);
 };
 

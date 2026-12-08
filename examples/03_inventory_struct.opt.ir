@@ -1,7 +1,7 @@
 # Citu Optimized Intermediate Representation (Machine-Independent CFG + TAC)
 # source: 03_inventory_struct.citu
 # functions: 2
-# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 0 constants propagated, 3 copies propagated, 0 branches folded, 3 dead instrs removed, 0 blocks pruned (1 pass(es))
+# optimizations: 0 constants folded, 0 algebraic simplifications, 0 strength reductions, 0 constants propagated, 3 copies propagated, 0 branches folded, 3 dead instrs removed, 0 blocks pruned, 0 loop invariants hoisted (1 pass(es))
 
 FUNCTION calculateTotal(unitPrice, qty) -> float:
   BLOCK B0 (ENTRY):
