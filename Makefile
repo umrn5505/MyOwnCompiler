@@ -7,7 +7,7 @@ PARSER_SRCS   := src/parser/parse_tree.cpp src/parser/ast.cpp src/parser/parser.
 SEMANTIC_SRCS := src/semantic/symbol_table.cpp src/semantic/semantic_analyzer.cpp
 IR_SRCS       := src/ir/ir_generator.cpp
 OPT_SRCS      := src/optimizer/local_optimizer.cpp src/optimizer/data_flow.cpp src/optimizer/global_optimizer.cpp src/optimizer/ir_optimizer.cpp
-CODEGEN_SRCS  := src/codegen/register_allocator.cpp
+CODEGEN_SRCS  := src/codegen/register_allocator.cpp src/codegen/arm64_emitter.cpp
 LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS) $(OPT_SRCS) $(CODEGEN_SRCS)
 CLI_SRC       := src/main.cpp
 
@@ -36,7 +36,8 @@ HEADERS := include/common/error_reporter.hpp \
            include/optimizer/data_flow.hpp \
            include/optimizer/global_optimizer.hpp \
            include/optimizer/ir_optimizer.hpp \
-           include/codegen/register_allocator.hpp
+           include/codegen/register_allocator.hpp \
+           include/codegen/arm64_emitter.hpp
 
 BIN_CLI     := citu
 BIN_TEST_P2 := test_phase2_qa_qc
