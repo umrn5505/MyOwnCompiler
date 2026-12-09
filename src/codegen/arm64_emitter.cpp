@@ -35,6 +35,16 @@ std::string ARM64Insn::format() const {
     return out.str();
 }
 
+std::string PeepholeStats::summary() const {
+    std::ostringstream out;
+    out << redundantLoadsEliminated << " redundant loads eliminated, "
+        << loadToMoveRewrites << " load-to-mov rewrites, "
+        << redundantMovesEliminated << " redundant moves eliminated, "
+        << fallthroughBranchesEliminated << " fallthrough branches removed, "
+        << noopArithEliminated << " no-op arith removed";
+    return out.str();
+}
+
 // ============================================================================
 // Constant Pools & Static Data
 // ============================================================================
@@ -683,6 +693,15 @@ void ARM64Emitter::emitBasicBlock(NodeList<ARM64Insn>& out,
                                      : mapCondition(op);
                 out.push_back(ARM64Insn::makeOp("b." + cc,
                                                 blockAsmLabel(cfg->functionName(), next.result)));
+                // Explicitly jump to the non-taken CFG successor (peephole deletes if adjacent!)
+                const NodeList<BasicBlock*>& succs = blk->successors();
+                for (size_t s = 0; s < succs.size(); ++s) {
+                    if (succs[s] != nullptr && succs[s]->label() != next.result) {
+                        out.push_back(ARM64Insn::makeOp(
+                            "b", blockAsmLabel(cfg->functionName(), succs[s]->label())));
+                        break;
+                    }
+                }
                 ++i;
                 continue;
             }
@@ -699,6 +718,14 @@ void ARM64Emitter::emitBasicBlock(NodeList<ARM64Insn>& out,
             out.push_back(ARM64Insn::makeOp(
                 op == "IF_FALSE_GOTO" ? "b.eq" : "b.ne",
                 blockAsmLabel(cfg->functionName(), q.result)));
+            const NodeList<BasicBlock*>& succs = blk->successors();
+            for (size_t s = 0; s < succs.size(); ++s) {
+                if (succs[s] != nullptr && succs[s]->label() != q.result) {
+                    out.push_back(ARM64Insn::makeOp(
+                        "b", blockAsmLabel(cfg->functionName(), succs[s]->label())));
+                    break;
+                }
+            }
             continue;
         }
 
@@ -708,6 +735,16 @@ void ARM64Emitter::emitBasicBlock(NodeList<ARM64Insn>& out,
             continue;
         }
         if (op == "CALL") {
+            // Track io.citu helper calls so standalone .s links cleanly with clang
+            if (q.arg1 == "printLine") needPrintLineHelper_ = true;
+            if (q.arg1 == "printDivider") needPrintDividerHelper_ = true;
+
+            // Sub-Phase 7.3: Lower Citu built-in print/input calls to macOS _printf/_scanf ABI
+            if (tryEmitBuiltinRuntimeCall(out, q.arg1, pendingParams, q.result, alloc)) {
+                pendingParams.clear();
+                continue;
+            }
+
             // Marshal queued parameters into ARM64 ABI registers (x0-x7 / d0-d7)
             int gpIdx = 0;
             int fpIdx = 0;
@@ -869,16 +906,333 @@ void ARM64Emitter::emitBasicBlock(NodeList<ARM64Insn>& out,
         }
         emitStoreResult(out, q.result, dst, alloc);
     }
+
+    // If a non-exit block ended without a jump/return and has a single CFG successor,
+    // emit an explicit branch (Peephole Rule 5 deletes it when the successor is adjacent)
+    if (blk != cfg->exitBlock() && !blk->isTerminated()) {
+        bool endedWithCondBranch = !insns.empty() &&
+                                   (insns.back().op == "IF_FALSE_GOTO" ||
+                                    insns.back().op == "IF_TRUE_GOTO");
+        if (!endedWithCondBranch && blk->successors().size() == 1 &&
+            blk->successors()[0] != nullptr) {
+            out.push_back(ARM64Insn::makeOp(
+                "b", blockAsmLabel(cfg->functionName(), blk->successors()[0]->label())));
+        }
+    }
+}
+
+// ============================================================================
+// Sub-Phase 7.3: macOS Apple Silicon (Darwin AArch64) _printf / _scanf ABI
+// On macOS ARM64, variadic arguments (...) to _printf and _scanf MUST be
+// passed on the 16-byte-aligned stack at [sp, #0], with the format string in x0.
+// ============================================================================
+bool ARM64Emitter::tryEmitBuiltinRuntimeCall(NodeList<ARM64Insn>& out,
+                                             const std::string& callee,
+                                             const NodeList<std::string>& args,
+                                             const std::string& resultVar,
+                                             const FunctionAllocation& alloc) {
+    // ---- Built-in print(...) helpers -> _printf ----
+    if (callee == "__citu_print_endl") {
+        std::string fmtLabel = internString("\"\\n\"");
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        return true;
+    }
+
+    if (callee == "__citu_print_int" && args.size() >= 1) {
+        // Load value BEFORE adjusting sp so spilled stack offsets remain exact!
+        emitLoadOperand(out, args[0], ARM64Reg::X16, alloc);
+        std::string fmtLabel = internString("\"%lld\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        return true;
+    }
+
+    if (callee == "__citu_print_float" && args.size() >= 1) {
+        emitLoadOperand(out, args[0], ARM64Reg::X16, alloc);
+        std::string fmtLabel = internString("\"%g\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        return true;
+    }
+
+    if (callee == "__citu_print_char" && args.size() >= 1) {
+        emitLoadOperand(out, args[0], ARM64Reg::X16, alloc);
+        std::string fmtLabel = internString("\"%c\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        return true;
+    }
+
+    if (callee == "__citu_print_string" && args.size() >= 1) {
+        emitLoadOperand(out, args[0], ARM64Reg::X16, alloc);
+        std::string fmtLabel = internString("\"%s\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        return true;
+    }
+
+    if (callee == "__citu_print_bool" && args.size() >= 1) {
+        emitLoadOperand(out, args[0], ARM64Reg::X8, alloc);
+        std::string trueLabel = internString("\"true\"");
+        std::string falseLabel = internString("\"false\"");
+        std::string fmtLabel = internString("\"%s\"");
+        out.push_back(ARM64Insn::makeOp("adrp", "x16", trueLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x16", "x16", trueLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x17", falseLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x17", "x17", falseLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("cmp", "x8", "#0"));
+        out.push_back(ARM64Insn::makeOp("csel", "x16", "x16", "x17", "ne"));
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        return true;
+    }
+
+    // ---- Built-in input(...) helpers -> _scanf ----
+    if (callee == "__citu_input_int" || callee == "__citu_input_bool") {
+        std::string fmtLabel = internString("\"%lld\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#32"));
+        out.push_back(ARM64Insn::makeOp("str", "xzr", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "x16", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_scanf"));
+        out.push_back(ARM64Insn::makeOp("ldr", "x0", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#32"));
+        if (callee == "__citu_input_bool") {
+            out.push_back(ARM64Insn::makeOp("cmp", "x0", "#0"));
+            out.push_back(ARM64Insn::makeOp("cset", "x0", "ne"));
+        }
+        if (!resultVar.empty()) {
+            emitStoreResult(out, resultVar, ARM64Reg::X0, alloc);
+        }
+        return true;
+    }
+
+    if (callee == "__citu_input_float") {
+        std::string fmtLabel = internString("\"%lf\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#32"));
+        out.push_back(ARM64Insn::makeOp("str", "xzr", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "x16", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_scanf"));
+        out.push_back(ARM64Insn::makeOp("ldr", "x0", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#32"));
+        if (!resultVar.empty()) {
+            emitStoreResult(out, resultVar, ARM64Reg::X0, alloc);
+        }
+        return true;
+    }
+
+    if (callee == "__citu_input_char") {
+        std::string fmtLabel = internString("\" %c\"");
+        out.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#32"));
+        out.push_back(ARM64Insn::makeOp("str", "xzr", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "x16", "sp", "#16"));
+        out.push_back(ARM64Insn::makeOp("str", "x16", "[sp", "#0]"));
+        out.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        out.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        out.push_back(ARM64Insn::makeOp("bl", "_scanf"));
+        out.push_back(ARM64Insn::makeOp("ldrb", "w0", "[sp", "#16]"));
+        out.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#32"));
+        if (!resultVar.empty()) {
+            emitStoreResult(out, resultVar, ARM64Reg::X0, alloc);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+void ARM64Emitter::emitIOHelperFunctions(const IRProgram& program) {
+    // Emit standalone Mach-O helpers for io.citu prototypes when called and not defined
+    if (needPrintLineHelper_ && program.findFunction("printLine") == nullptr) {
+        ARM64FunctionAsm fn;
+        fn.functionName = "printLine";
+        std::string fmtLabel = internString("\"%s\\n\"");
+        fn.instructions.push_back(ARM64Insn::makeDirective(".p2align 2"));
+        fn.instructions.push_back(ARM64Insn::makeLabel("_printLine"));
+        fn.instructions.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#32"));
+        fn.instructions.push_back(ARM64Insn::makeOp("stp", "x29", "x30", "[sp", "#16]"));
+        fn.instructions.push_back(ARM64Insn::makeOp("add", "x29", "sp", "#16"));
+        fn.instructions.push_back(ARM64Insn::makeOp("str", "x0", "[sp", "#0]"));
+        fn.instructions.push_back(ARM64Insn::makeOp("adrp", "x0", fmtLabel + "@PAGE"));
+        fn.instructions.push_back(ARM64Insn::makeOp("add", "x0", "x0", fmtLabel + "@PAGEOFF"));
+        fn.instructions.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        fn.instructions.push_back(ARM64Insn::makeOp("ldp", "x29", "x30", "[sp", "#16]"));
+        fn.instructions.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#32"));
+        fn.instructions.push_back(ARM64Insn::makeOp("ret"));
+        functions_.push_back(fn);
+    }
+
+    if (needPrintDividerHelper_ && program.findFunction("printDivider") == nullptr) {
+        ARM64FunctionAsm fn;
+        fn.functionName = "printDivider";
+        std::string divLabel = internString("\"----------------------------\\n\"");
+        fn.instructions.push_back(ARM64Insn::makeDirective(".p2align 2"));
+        fn.instructions.push_back(ARM64Insn::makeLabel("_printDivider"));
+        fn.instructions.push_back(ARM64Insn::makeOp("sub", "sp", "sp", "#16"));
+        fn.instructions.push_back(ARM64Insn::makeOp("stp", "x29", "x30", "[sp", "#0]"));
+        fn.instructions.push_back(ARM64Insn::makeOp("mov", "x29", "sp"));
+        fn.instructions.push_back(ARM64Insn::makeOp("adrp", "x0", divLabel + "@PAGE"));
+        fn.instructions.push_back(ARM64Insn::makeOp("add", "x0", "x0", divLabel + "@PAGEOFF"));
+        fn.instructions.push_back(ARM64Insn::makeOp("bl", "_printf"));
+        fn.instructions.push_back(ARM64Insn::makeOp("ldp", "x29", "x30", "[sp", "#0]"));
+        fn.instructions.push_back(ARM64Insn::makeOp("add", "sp", "sp", "#16"));
+        fn.instructions.push_back(ARM64Insn::makeOp("ret"));
+        functions_.push_back(fn);
+    }
+}
+
+// ============================================================================
+// Sub-Phase 7.3: Hardware Peephole Optimizer
+// Scans adjacent structured ARM64Insn pairs and eliminates:
+//   1. STR r, [base, off] followed immediately by LDR r, [base, off]  -> delete LDR
+//   2. STR r1, [base, off] followed immediately by LDR r2, [base, off] -> MOV r2, r1
+//   3. Self-moves: MOV r, r  or  FMOV d, d                            -> delete
+//   4. Redundant reverse moves: MOV a, b ; MOV b, a                   -> delete 2nd
+//   5. Fallthrough branches: B label ; label:                         -> delete B
+//   6. Zero-offset no-ops: ADD r, r, #0  or  SUB r, r, #0             -> delete
+// ============================================================================
+bool ARM64Emitter::runPeepholePass(NodeList<ARM64Insn>& insns, PeepholeStats& stats) {
+    bool changed = false;
+    NodeList<ARM64Insn> out;
+
+    size_t i = 0;
+    while (i < insns.size()) {
+        const ARM64Insn& cur = insns[i];
+
+        // Rule 3: Redundant self-move (mov xN, xN / fmov dN, dN)
+        if (cur.kind == ARM64InsnKind::Instruction &&
+            (cur.mnemonic == "mov" || cur.mnemonic == "fmov") &&
+            !cur.op1.empty() && cur.op1 == cur.op2 && cur.op3.empty()) {
+            ++stats.redundantMovesEliminated;
+            changed = true;
+            ++i;
+            continue;
+        }
+
+        // Rule 6: Zero-offset arithmetic no-op (add xN, xN, #0 / sub xN, xN, #0)
+        if (cur.kind == ARM64InsnKind::Instruction &&
+            (cur.mnemonic == "add" || cur.mnemonic == "sub") &&
+            cur.op1 == cur.op2 && cur.op3 == "#0" && cur.op4.empty()) {
+            ++stats.noopArithEliminated;
+            changed = true;
+            ++i;
+            continue;
+        }
+
+        // Lookahead window of 2 instructions
+        if (i + 1 < insns.size()) {
+            const ARM64Insn& next = insns[i + 1];
+
+            // Rule 5: Unconditional branch to immediately following label (b L ; L:)
+            if (cur.kind == ARM64InsnKind::Instruction && cur.mnemonic == "b" &&
+                next.kind == ARM64InsnKind::Label && cur.op1 == next.rawText) {
+                ++stats.fallthroughBranchesEliminated;
+                changed = true;
+                ++i;
+                continue;
+            }
+
+            // Rules 1 & 2: STR followed immediately by LDR from exact same stack address
+            if (cur.kind == ARM64InsnKind::Instruction && cur.mnemonic == "str" &&
+                next.kind == ARM64InsnKind::Instruction && next.mnemonic == "ldr" &&
+                cur.op2 == next.op2 && cur.op3 == next.op3 && cur.op4 == next.op4 &&
+                !cur.op1.empty() && !next.op1.empty() &&
+                cur.op1[0] == next.op1[0]) { // matching register class (x/w/s/d)
+                out.push_back(cur);
+                if (cur.op1 == next.op1) {
+                    // Same register: delete redundant LDR completely
+                    ++stats.redundantLoadsEliminated;
+                    changed = true;
+                } else if (cur.op1[0] == 'x' || cur.op1[0] == 'w') {
+                    // Different GP register: rewrite LDR to faster reg-to-reg MOV
+                    out.push_back(ARM64Insn::makeOp("mov", next.op1, cur.op1));
+                    ++stats.loadToMoveRewrites;
+                    changed = true;
+                } else {
+                    // FP register: rewrite LDR to faster FMOV
+                    out.push_back(ARM64Insn::makeOp("fmov", next.op1, cur.op1));
+                    ++stats.loadToMoveRewrites;
+                    changed = true;
+                }
+                i += 2;
+                continue;
+            }
+
+            // Rule 4: Back-to-back reverse move (mov xA, xB ; mov xB, xA)
+            if (cur.kind == ARM64InsnKind::Instruction && cur.mnemonic == "mov" &&
+                next.kind == ARM64InsnKind::Instruction && next.mnemonic == "mov" &&
+                cur.op3.empty() && next.op3.empty() &&
+                cur.op1 == next.op2 && cur.op2 == next.op1) {
+                out.push_back(cur);
+                ++stats.redundantMovesEliminated;
+                changed = true;
+                i += 2;
+                continue;
+            }
+        }
+
+        out.push_back(cur);
+        ++i;
+    }
+
+    if (changed) {
+        insns.clear();
+        for (size_t k = 0; k < out.size(); ++k) {
+            insns.push_back(out[k]);
+        }
+    }
+    return changed;
+}
+
+void ARM64Emitter::runPeepholeOptimizer() {
+    for (size_t f = 0; f < functions_.size(); ++f) {
+        int iter = 0;
+        while (iter < 8 && runPeepholePass(functions_[f].instructions, peepholeStats_)) {
+            ++iter;
+        }
+    }
 }
 
 // ============================================================================
 // Program-Level Emission & Formatting
 // ============================================================================
-void ARM64Emitter::emitProgram(const IRProgram& program, const SymbolTable* symtab) {
+void ARM64Emitter::emitProgram(const IRProgram& program,
+                               const SymbolTable* symtab,
+                               bool runPeephole) {
     functions_.clear();
     stringPool_.clear();
     floatPool_.clear();
     staticData_.clear();
+    peepholeStats_ = PeepholeStats();
+    needPrintLineHelper_ = false;
+    needPrintDividerHelper_ = false;
 
     const NodeList<CFG*>& cfgs = program.functions();
     for (size_t f = 0; f < cfgs.size(); ++f) {
@@ -900,6 +1254,12 @@ void ARM64Emitter::emitProgram(const IRProgram& program, const SymbolTable* symt
 
         functions_.push_back(fnAsm);
     }
+
+    emitIOHelperFunctions(program);
+
+    if (runPeephole) {
+        runPeepholeOptimizer();
+    }
 }
 
 const ARM64FunctionAsm* ARM64Emitter::findFunction(const std::string& name) const {
@@ -917,6 +1277,7 @@ std::string ARM64Emitter::formatAssembly(const std::string& sourceFileName) cons
     if (!sourceFileName.empty()) {
         out << "; source: " << sourceFileName << "\n";
     }
+    out << "; peephole: " << peepholeStats_.summary() << "\n";
     out << "    .section __TEXT,__text,regular,pure_instructions\n\n";
 
     for (size_t f = 0; f < functions_.size(); ++f) {

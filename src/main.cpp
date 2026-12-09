@@ -1,3 +1,4 @@
+#include "../include/codegen/arm64_emitter.hpp"
 #include "../include/common/error_reporter.hpp"
 #include "../include/common/token.hpp"
 #include "../include/ir/cfg.hpp"
@@ -34,11 +35,11 @@ std::string getFileName(const std::string& path) {
 }
 
 void printUsage(const char* progName) {
-    std::cout << "Citu Compiler — Phase 6 (Preprocessor, Lexer, Parser, Semantic, IR & Optimizer)\n"
+    std::cout << "Citu Compiler — Phase 7 (Preprocessor, Lexer, Parser, Semantic, IR, Optimizer & ARM64 CodeGen)\n"
               << "Usage:\n"
               << "  " << progName << " <source.citu> [options]\n\n"
               << "Options:\n"
-              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, .symtab, .ir, and .opt.ir (default)\n"
+              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, .symtab, .ir, .opt.ir, and .s (default)\n"
               << "  --emit-prep        Emit <stem>.prep\n"
               << "  --emit-tokens      Emit <stem>.tokens\n"
               << "  --emit-parsetree   Emit <stem>.parsetree\n"
@@ -46,12 +47,14 @@ void printUsage(const char* progName) {
               << "  --emit-symtab      Emit <stem>.symtab (runs Semantic Analyzer)\n"
               << "  --emit-ir          Emit <stem>.ir (runs Direct CFG IR Generator)\n"
               << "  --emit-opt-ir      Emit <stem>.opt.ir (runs Machine-Independent IR Optimizer)\n"
+              << "  --emit-asm         Emit <stem>.s (runs Apple Silicon ARM64 Code Generator)\n"
               << "  --prep-only        Run Preprocessor only and emit <stem>.prep\n"
               << "  --print-tokens     Print the formatted token table to stdout\n"
               << "  --print-ast        Print the formatted AST to stdout\n"
               << "  --print-symtab     Print the formatted scoped symbol table to stdout\n"
               << "  --print-ir         Print the generated CFG + TAC IR to stdout\n"
               << "  --print-opt-ir     Print the optimized CFG + TAC IR to stdout\n"
+              << "  --print-asm        Print the generated Apple Silicon AArch64 assembly to stdout\n"
               << "  -o <prefix>        Custom output stem/path prefix\n"
               << "  --help, -h         Display this help message\n";
 }
@@ -74,12 +77,14 @@ int main(int argc, char* argv[]) {
     bool emitSymtab = false;
     bool emitIR = false;
     bool emitOptIR = false;
+    bool emitAsm = false;
     bool prepOnly = false;
     bool printTokens = false;
     bool printAst = false;
     bool printSymtab = false;
     bool printIR = false;
     bool printOptIR = false;
+    bool printAsm = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -88,7 +93,7 @@ int main(int argc, char* argv[]) {
             return 0;
         } else if (arg == "--emit-all") {
             explicitEmitFlag = true;
-            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = true;
+            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = emitAsm = true;
         } else if (arg == "--emit-prep") {
             explicitEmitFlag = true;
             emitPrep = true;
@@ -110,6 +115,9 @@ int main(int argc, char* argv[]) {
         } else if (arg == "--emit-opt-ir") {
             explicitEmitFlag = true;
             emitOptIR = true;
+        } else if (arg == "--emit-asm") {
+            explicitEmitFlag = true;
+            emitAsm = true;
         } else if (arg == "--prep-only") {
             prepOnly = true;
             explicitEmitFlag = true;
@@ -124,6 +132,8 @@ int main(int argc, char* argv[]) {
             printIR = true;
         } else if (arg == "--print-opt-ir") {
             printOptIR = true;
+        } else if (arg == "--print-asm") {
+            printAsm = true;
         } else if (arg == "-o" && i + 1 < argc) {
             outputStem = getStemPath(argv[++i]);
         } else if (!arg.empty() && arg[0] == '-') {
@@ -141,7 +151,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (!explicitEmitFlag) {
-        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = true;
+        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = emitAsm = true;
     }
 
     if (outputStem.empty()) {
@@ -155,6 +165,7 @@ int main(int argc, char* argv[]) {
     std::string symtabPath = outputStem + ".symtab";
     std::string irPath = outputStem + ".ir";
     std::string optIrPath = outputStem + ".opt.ir";
+    std::string asmPath = outputStem + ".s";
     std::string displayName = getFileName(inputPath);
 
     citu::ErrorList errors;
@@ -185,8 +196,10 @@ int main(int argc, char* argv[]) {
         std::cout << citu::Lexer::formatTokensTable(stream, displayName, errors);
     }
 
-    // Stages 3, 4, 5 & 6: Parser -> Semantic -> IR Generator -> IR Optimizer
-    bool needIR = (emitIR || printIR || emitOptIR || printOptIR);
+    // Stages 3, 4, 5, 6 & 7: Parser -> Semantic -> IR -> Optimizer -> ARM64 CodeGen
+    bool needAsm = (emitAsm || printAsm);
+    bool needOpt = (emitOptIR || printOptIR || needAsm);
+    bool needIR = (emitIR || printIR || needOpt);
     bool needParser = (emitParseTree || emitAst || printAst ||
                        emitSymtab || printSymtab || needIR);
     if (needParser) {
@@ -222,7 +235,7 @@ int main(int argc, char* argv[]) {
                 }
 
                 // Stage 6: Machine-Independent IR Optimization
-                if ((emitOptIR || printOptIR) && !errors.hasErrors()) {
+                if (needOpt && !errors.hasErrors()) {
                     citu::IROptimizer optimizer;
                     optimizer.optimize(irGen.program());
                     const std::string optSummary = optimizer.stats().summary();
@@ -232,6 +245,19 @@ int main(int argc, char* argv[]) {
                     }
                     if (printOptIR) {
                         std::cout << irGen.program().formatOptIR(displayName, optSummary);
+                    }
+
+                    // Stage 7: Apple Silicon ARM64 Target Code Generation & Peephole Optimizer
+                    if (needAsm && !errors.hasErrors()) {
+                        citu::ARM64Emitter emitter;
+                        emitter.emitProgram(irGen.program(), &semantic.symbolTable(), true);
+
+                        if (emitAsm) {
+                            emitter.writeAssemblyFile(displayName, asmPath, errors);
+                        }
+                        if (printAsm) {
+                            std::cout << emitter.formatAssembly(displayName);
+                        }
                     }
                 }
             }
@@ -250,12 +276,12 @@ int main(int argc, char* argv[]) {
     }
 
     if (errors.hasErrors()) {
-        std::cerr << "[Phase 6] Compilation stopped with " << errors.errorCount()
+        std::cerr << "[Phase 7] Compilation stopped with " << errors.errorCount()
                   << " error(s) and " << errors.warningCount() << " warning(s).\n";
         return 1;
     }
 
-    std::cout << "[Phase 6] Success: '" << inputPath << "' -> "
+    std::cout << "[Phase 7] Success: '" << inputPath << "' -> "
               << (emitPrep ? "'" + prepPath + "' " : "")
               << (emitTokens ? "'" + tokensPath + "' " : "")
               << (emitParseTree ? "'" + parseTreePath + "' " : "")
@@ -263,6 +289,7 @@ int main(int argc, char* argv[]) {
               << (emitSymtab ? "'" + symtabPath + "' " : "")
               << (emitIR ? "'" + irPath + "' " : "")
               << (emitOptIR ? "'" + optIrPath + "' " : "")
+              << (emitAsm ? "'" + asmPath + "' " : "")
               << "(" << stream.size() << " tokens, 0 errors, "
               << errors.warningCount() << " warnings)\n";
     return 0;

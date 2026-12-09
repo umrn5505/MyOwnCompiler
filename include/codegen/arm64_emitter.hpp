@@ -110,6 +110,32 @@ struct StaticDataEntry {
 };
 
 // ============================================================================
+// PeepholeStats — Hardware Peephole Optimization Counters (Sub-Phase 7.3)
+// ============================================================================
+struct PeepholeStats {
+    int redundantLoadsEliminated;
+    int loadToMoveRewrites;
+    int redundantMovesEliminated;
+    int fallthroughBranchesEliminated;
+    int noopArithEliminated;
+
+    PeepholeStats()
+        : redundantLoadsEliminated(0),
+          loadToMoveRewrites(0),
+          redundantMovesEliminated(0),
+          fallthroughBranchesEliminated(0),
+          noopArithEliminated(0) {}
+
+    int totalChanges() const {
+        return redundantLoadsEliminated + loadToMoveRewrites +
+               redundantMovesEliminated + fallthroughBranchesEliminated +
+               noopArithEliminated;
+    }
+
+    std::string summary() const;
+};
+
+// ============================================================================
 // ARM64FunctionAsm — Structured Assembly for One Compiled Function
 // ============================================================================
 struct ARM64FunctionAsm {
@@ -121,14 +147,14 @@ struct ARM64FunctionAsm {
 };
 
 // ============================================================================
-// ARM64Emitter — AArch64 (Apple Silicon / Mach-O) Instruction Selector
-// Sub-Phase 7.2:
+// ARM64Emitter — AArch64 (Apple Silicon / Mach-O) Code Generator & Optimizer
 //   - Mach-O prologue/epilogue with 16-byte aligned SP, fp/lr & callee-saved pairs
 //   - Integer math (ADD, SUB, MUL, SDIV, MSUB, NEG) & IEEE-754 double FP math
 //   - Comparisons & fused conditional branches (CMP + B.EQ/B.NE/B.LT/B.GE, B)
 //   - Hardware scaled addressing for multidimensional arrays ([xBase, xIdx, lsl #2])
 //   - Byte-accurate struct field addressing (w/s/b according to field type)
-//   - Function calls (BL _func) with ARM64 ABI argument registers (x0-x7 / d0-d7)
+//   - macOS AArch64 variadic ABI calls to _printf and _scanf (stack varargs)
+//   - Hardware peephole optimizer (STR/LDR cleanup, self-moves, fallthrough B)
 // ============================================================================
 class ARM64Emitter {
 private:
@@ -138,6 +164,9 @@ private:
     NodeList<FloatConstEntry>  floatPool_;
     NodeList<StaticDataEntry>  staticData_;
     NodeList<std::string>      floatVarsInFunc_;
+    PeepholeStats              peepholeStats_;
+    bool                       needPrintLineHelper_;
+    bool                       needPrintDividerHelper_;
 
     // Constant pool & static registration
     std::string internString(const std::string& quotedLiteral);
@@ -215,6 +244,14 @@ private:
                          const FunctionAllocation& alloc,
                          const SymbolTable* symtab);
 
+    // Sub-Phase 7.3: macOS Apple Silicon variadic ABI lowering for print/input & io helpers
+    bool tryEmitBuiltinRuntimeCall(NodeList<ARM64Insn>& out,
+                                   const std::string& callee,
+                                   const NodeList<std::string>& args,
+                                   const std::string& resultVar,
+                                   const FunctionAllocation& alloc);
+    void emitIOHelperFunctions(const IRProgram& program);
+
 public:
     explicit ARM64Emitter(int maxAllocatableRegs = 17)
         : allocator_(maxAllocatableRegs),
@@ -222,11 +259,22 @@ public:
           stringPool_(),
           floatPool_(),
           staticData_(),
-          floatVarsInFunc_() {}
+          floatVarsInFunc_(),
+          peepholeStats_(),
+          needPrintLineHelper_(false),
+          needPrintDividerHelper_(false) {}
 
     // Lower an entire optimized IRProgram into Apple Silicon AArch64 assembly
-    void emitProgram(const IRProgram& program, const SymbolTable* symtab = nullptr);
+    // (automatically runs the hardware peephole optimizer unless disabled)
+    void emitProgram(const IRProgram& program,
+                     const SymbolTable* symtab = nullptr,
+                     bool runPeephole = true);
 
+    // Sub-Phase 7.3: Hardware Peephole Optimizer (standalone callable for unit tests)
+    static bool runPeepholePass(NodeList<ARM64Insn>& insns, PeepholeStats& stats);
+    void runPeepholeOptimizer();
+
+    const PeepholeStats& peepholeStats() const { return peepholeStats_; }
     const NodeList<ARM64FunctionAsm>& functions() const { return functions_; }
     NodeList<ARM64FunctionAsm>& functions() { return functions_; }
     const NodeList<StringConstEntry>& stringPool() const { return stringPool_; }
