@@ -1,3 +1,5 @@
+#include "../include/cli/binary_itemizer.hpp"
+#include "../include/cli/cli_parser.hpp"
 #include "../include/codegen/arm64_emitter.hpp"
 #include "../include/common/error_reporter.hpp"
 #include "../include/common/token.hpp"
@@ -12,262 +14,238 @@
 #include "../include/semantic/semantic_analyzer.hpp"
 #include "../include/semantic/symbol_table.hpp"
 
+#include <chrono>
+#include <iomanip>
 #include <iostream>
 #include <string>
 
 namespace {
 
-std::string getStemPath(const std::string& path) {
-    size_t slash = path.find_last_of("/\\");
-    size_t dot = path.find_last_of('.');
-    if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) {
-        return path.substr(0, dot);
+int countIRInstructions(const citu::IRProgram& program) {
+    int total = 0;
+    const citu::NodeList<citu::CFG*>& funcs = program.functions();
+    for (size_t f = 0; f < funcs.size(); ++f) {
+        const citu::NodeList<citu::BasicBlock*>& blocks = funcs[f]->blocks();
+        for (size_t b = 0; b < blocks.size(); ++b) {
+            total += static_cast<int>(blocks[b]->instructions().size());
+        }
     }
-    return path;
+    return total;
 }
 
-std::string getFileName(const std::string& path) {
-    size_t slash = path.find_last_of("/\\");
-    if (slash == std::string::npos) {
-        return path;
-    }
-    return path.substr(slash + 1);
-}
-
-void printUsage(const char* progName) {
-    std::cout << "Citu Compiler — Phase 7 (Preprocessor, Lexer, Parser, Semantic, IR, Optimizer & ARM64 CodeGen)\n"
-              << "Usage:\n"
-              << "  " << progName << " <source.citu> [options]\n\n"
-              << "Options:\n"
-              << "  --emit-all         Emit .prep, .tokens, .parsetree, .ast, .symtab, .ir, .opt.ir, and .s (default)\n"
-              << "  --emit-prep        Emit <stem>.prep\n"
-              << "  --emit-tokens      Emit <stem>.tokens\n"
-              << "  --emit-parsetree   Emit <stem>.parsetree\n"
-              << "  --emit-ast         Emit <stem>.ast\n"
-              << "  --emit-symtab      Emit <stem>.symtab (runs Semantic Analyzer)\n"
-              << "  --emit-ir          Emit <stem>.ir (runs Direct CFG IR Generator)\n"
-              << "  --emit-opt-ir      Emit <stem>.opt.ir (runs Machine-Independent IR Optimizer)\n"
-              << "  --emit-asm         Emit <stem>.s (runs Apple Silicon ARM64 Code Generator)\n"
-              << "  --prep-only        Run Preprocessor only and emit <stem>.prep\n"
-              << "  --print-tokens     Print the formatted token table to stdout\n"
-              << "  --print-ast        Print the formatted AST to stdout\n"
-              << "  --print-symtab     Print the formatted scoped symbol table to stdout\n"
-              << "  --print-ir         Print the generated CFG + TAC IR to stdout\n"
-              << "  --print-opt-ir     Print the optimized CFG + TAC IR to stdout\n"
-              << "  --print-asm        Print the generated Apple Silicon AArch64 assembly to stdout\n"
-              << "  -o <prefix>        Custom output stem/path prefix\n"
-              << "  --help, -h         Display this help message\n";
+double elapsedMs(const std::chrono::steady_clock::time_point& t0,
+                 const std::chrono::steady_clock::time_point& t1) {
+    return std::chrono::duration<double, std::milli>(t1 - t0).count();
 }
 
 } // namespace
 
 int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        printUsage(argv[0]);
+    citu::CLIParseResult parsedCLI = citu::CLIParser::parse(argc, argv);
+    if (!parsedCLI.ok) {
+        std::cerr << "cituc: error: " << parsedCLI.errorMessage << "\n";
+        citu::CLIParser::printUsage(argv[0], std::cerr);
         return 1;
     }
 
-    std::string inputPath;
-    std::string outputStem;
-    bool explicitEmitFlag = false;
-    bool emitPrep = false;
-    bool emitTokens = false;
-    bool emitParseTree = false;
-    bool emitAst = false;
-    bool emitSymtab = false;
-    bool emitIR = false;
-    bool emitOptIR = false;
-    bool emitAsm = false;
-    bool prepOnly = false;
-    bool printTokens = false;
-    bool printAst = false;
-    bool printSymtab = false;
-    bool printIR = false;
-    bool printOptIR = false;
-    bool printAsm = false;
-
-    for (int i = 1; i < argc; ++i) {
-        std::string arg = argv[i];
-        if (arg == "--help" || arg == "-h") {
-            printUsage(argv[0]);
-            return 0;
-        } else if (arg == "--emit-all") {
-            explicitEmitFlag = true;
-            emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = emitAsm = true;
-        } else if (arg == "--emit-prep") {
-            explicitEmitFlag = true;
-            emitPrep = true;
-        } else if (arg == "--emit-tokens") {
-            explicitEmitFlag = true;
-            emitTokens = true;
-        } else if (arg == "--emit-parsetree") {
-            explicitEmitFlag = true;
-            emitParseTree = true;
-        } else if (arg == "--emit-ast") {
-            explicitEmitFlag = true;
-            emitAst = true;
-        } else if (arg == "--emit-symtab") {
-            explicitEmitFlag = true;
-            emitSymtab = true;
-        } else if (arg == "--emit-ir") {
-            explicitEmitFlag = true;
-            emitIR = true;
-        } else if (arg == "--emit-opt-ir") {
-            explicitEmitFlag = true;
-            emitOptIR = true;
-        } else if (arg == "--emit-asm") {
-            explicitEmitFlag = true;
-            emitAsm = true;
-        } else if (arg == "--prep-only") {
-            prepOnly = true;
-            explicitEmitFlag = true;
-            emitPrep = true;
-        } else if (arg == "--print-tokens") {
-            printTokens = true;
-        } else if (arg == "--print-ast") {
-            printAst = true;
-        } else if (arg == "--print-symtab") {
-            printSymtab = true;
-        } else if (arg == "--print-ir") {
-            printIR = true;
-        } else if (arg == "--print-opt-ir") {
-            printOptIR = true;
-        } else if (arg == "--print-asm") {
-            printAsm = true;
-        } else if (arg == "-o" && i + 1 < argc) {
-            outputStem = getStemPath(argv[++i]);
-        } else if (!arg.empty() && arg[0] == '-') {
-            std::cerr << "citu: unknown option '" << arg << "'\n";
-            printUsage(argv[0]);
-            return 1;
-        } else {
-            inputPath = arg;
-        }
+    const citu::CompilerConfig& cfg = parsedCLI.config;
+    if (cfg.showHelp) {
+        citu::CLIParser::printUsage(argv[0], std::cout);
+        return 0;
+    }
+    if (cfg.showVersion) {
+        citu::CLIParser::printVersion(std::cout);
+        return 0;
     }
 
-    if (inputPath.empty()) {
-        std::cerr << "citu: error: no input .citu file specified\n";
-        return 1;
-    }
-
-    if (!explicitEmitFlag) {
-        emitPrep = emitTokens = emitParseTree = emitAst = emitSymtab = emitIR = emitOptIR = emitAsm = true;
-    }
-
-    if (outputStem.empty()) {
-        outputStem = getStemPath(inputPath);
-    }
-
-    std::string prepPath = outputStem + ".prep";
-    std::string tokensPath = outputStem + ".tokens";
-    std::string parseTreePath = outputStem + ".parsetree";
-    std::string astPath = outputStem + ".ast";
-    std::string symtabPath = outputStem + ".symtab";
-    std::string irPath = outputStem + ".ir";
-    std::string optIrPath = outputStem + ".opt.ir";
-    std::string asmPath = outputStem + ".s";
-    std::string displayName = getFileName(inputPath);
+    const std::string& stem = cfg.artifactStem;
+    const std::string prepPath      = stem + ".prep";
+    const std::string tokensPath    = stem + ".tokens";
+    const std::string parseTreePath = stem + ".parsetree";
+    const std::string astPath       = stem + ".ast";
+    const std::string symtabPath    = stem + ".symtab";
+    const std::string irPath        = stem + ".ir";
+    const std::string optIrPath     = stem + ".opt.ir";
+    const std::string asmPath       = cfg.stopAtAsm ? cfg.outputFile : (stem + ".s");
+    const std::string layoutPath    = stem + ".layout.txt";
 
     citu::ErrorList errors;
 
-    // Stage 1: Preprocessor
-    citu::Preprocessor preprocessor(errors);
-    std::string prepContent = preprocessor.processFile(inputPath, displayName);
-    if (emitPrep && (!prepContent.empty() || !errors.hasErrors())) {
-        citu::Preprocessor::writePrepFile(prepContent, prepPath, errors);
+    auto tTotalStart = std::chrono::steady_clock::now();
+    double msPrep = 0.0, msLex = 0.0, msParse = 0.0, msSema = 0.0;
+    double msIR = 0.0, msOpt = 0.0, msAsm = 0.0;
+    int irCountBefore = 0;
+    int irCountAfter = 0;
+    int asmInsnCount = 0;
+    int peepholeRemoved = 0;
+    int textCodeBytes = 0;
+
+    if (cfg.verbose) {
+        std::cout << "[cituc] input='" << cfg.inputFile
+                  << "' opt=-O" << cfg.optLevel
+                  << " ai=" << (cfg.enableAI ? ("on (" + cfg.aiModelName + ")") : "off")
+                  << " output='" << cfg.outputFile << "'\n";
     }
 
-    if (prepOnly) {
+    // Stage 1: Preprocessor
+    auto t0 = std::chrono::steady_clock::now();
+    citu::Preprocessor preprocessor(errors);
+    std::string prepContent = preprocessor.processFile(cfg.inputFile, cfg.displayName);
+    if (cfg.emitPrep && (!prepContent.empty() || !errors.hasErrors())) {
+        citu::Preprocessor::writePrepFile(prepContent, prepPath, errors);
+    }
+    msPrep = elapsedMs(t0, std::chrono::steady_clock::now());
+
+    if (cfg.prepOnly) {
         if (errors.hasErrors()) {
             errors.printAll(std::cerr);
             return 1;
         }
-        std::cout << "[Phase 5] Preprocessed '" << inputPath << "' -> '" << prepPath << "'\n";
+        std::cout << "[cituc] Preprocessed '" << cfg.inputFile << "' -> '" << prepPath << "'\n";
         return 0;
     }
 
     // Stage 2: Lexical Analyzer
-    citu::Lexer lexer(prepContent, displayName, errors);
+    t0 = std::chrono::steady_clock::now();
+    citu::Lexer lexer(prepContent, cfg.displayName, errors);
     citu::TokenStream stream = lexer.tokenize();
-    if (emitTokens) {
-        citu::Lexer::writeTokensFile(stream, displayName, tokensPath, errors);
+    if (cfg.emitTokens) {
+        citu::Lexer::writeTokensFile(stream, cfg.displayName, tokensPath, errors);
     }
-    if (printTokens) {
-        std::cout << citu::Lexer::formatTokensTable(stream, displayName, errors);
+    if (cfg.printTokens) {
+        std::cout << citu::Lexer::formatTokensTable(stream, cfg.displayName, errors);
     }
+    msLex = elapsedMs(t0, std::chrono::steady_clock::now());
 
-    // Stages 3, 4, 5, 6 & 7: Parser -> Semantic -> IR -> Optimizer -> ARM64 CodeGen
-    bool needAsm = (emitAsm || printAsm);
-    bool needOpt = (emitOptIR || printOptIR || needAsm);
-    bool needIR = (emitIR || printIR || needOpt);
-    bool needParser = (emitParseTree || emitAst || printAst ||
-                       emitSymtab || printSymtab || needIR);
+    // Stages 3-7: Parser -> Semantic -> IR -> Optimizer -> ARM64 CodeGen -> Itemizer
+    bool needAsm = (cfg.emitAsm || cfg.printAsm || cfg.stopAtAsm ||
+                    cfg.compileOnly || cfg.itemizeLayout || cfg.showStats);
+    bool needOpt = ((cfg.optLevel >= 1) && (cfg.emitOptIR || cfg.printOptIR || needAsm)) ||
+                   cfg.emitOptIR || cfg.printOptIR;
+    bool needIR  = (cfg.emitIR || cfg.printIR || needOpt || needAsm);
+    bool needParser = (cfg.emitParseTree || cfg.emitAst || cfg.printAst ||
+                       cfg.emitSymtab || cfg.printSymtab || needIR);
+
     if (needParser) {
-        citu::Parser parser(stream, errors, displayName);
+        if (cfg.verbose) std::cout << "[cituc] Stage 3: Parsing...\n";
+        t0 = std::chrono::steady_clock::now();
+        citu::Parser parser(stream, errors, cfg.displayName);
         citu::ParseResult result = parser.parse();
+        msParse = elapsedMs(t0, std::chrono::steady_clock::now());
 
-        if (emitParseTree && result.parseTree != nullptr) {
-            citu::ParseTreeNode::writeToFile(result.parseTree, displayName, parseTreePath, errors);
+        if (cfg.emitParseTree && result.parseTree != nullptr) {
+            citu::ParseTreeNode::writeToFile(result.parseTree, cfg.displayName, parseTreePath, errors);
         }
 
-        bool needSemantic = (emitSymtab || printSymtab || needIR);
+        bool needSemantic = (cfg.emitSymtab || cfg.printSymtab || needIR);
         if (needSemantic && !errors.hasErrors() && result.ast != nullptr) {
-            citu::SemanticAnalyzer semantic(errors, displayName);
+            if (cfg.verbose) std::cout << "[cituc] Stage 4: Semantic Analysis...\n";
+            t0 = std::chrono::steady_clock::now();
+            citu::SemanticAnalyzer semantic(errors, cfg.displayName);
             semantic.analyze(result.ast);
+            msSema = elapsedMs(t0, std::chrono::steady_clock::now());
 
-            if (emitSymtab) {
-                semantic.symbolTable().writeSymtabFile(displayName, symtabPath, errors);
+            if (cfg.emitSymtab) {
+                semantic.symbolTable().writeSymtabFile(cfg.displayName, symtabPath, errors);
             }
-            if (printSymtab) {
-                std::cout << semantic.symbolTable().formatSymtab(displayName, errors);
+            if (cfg.printSymtab) {
+                std::cout << semantic.symbolTable().formatSymtab(cfg.displayName, errors);
             }
 
-            // Stage 5: Direct CFG & Three-Address Code IR Generation
             if (needIR && !errors.hasErrors()) {
+                if (cfg.verbose) std::cout << "[cituc] Stage 5: Direct CFG IR Generation...\n";
+                t0 = std::chrono::steady_clock::now();
                 citu::IRGenerator irGen(&semantic.symbolTable(), errors);
                 irGen.generate(result.ast);
+                msIR = elapsedMs(t0, std::chrono::steady_clock::now());
+                irCountBefore = countIRInstructions(irGen.program());
+                irCountAfter = irCountBefore;
 
-                if (emitIR) {
-                    irGen.program().writeIRFile(displayName, irPath, errors);
+                if (cfg.emitIR) {
+                    irGen.program().writeIRFile(cfg.displayName, irPath, errors);
                 }
-                if (printIR) {
-                    std::cout << irGen.program().formatIR(displayName);
+                if (cfg.printIR) {
+                    std::cout << irGen.program().formatIR(cfg.displayName);
                 }
 
-                // Stage 6: Machine-Independent IR Optimization
-                if (needOpt && !errors.hasErrors()) {
+                // Stage 6: Machine-Independent IR Optimization (-O1 / -O2)
+                if (cfg.optLevel >= 1 && needOpt && !errors.hasErrors()) {
+                    if (cfg.verbose) {
+                        std::cout << "[cituc] Stage 6: Machine-Independent IR Optimization (-O"
+                                  << cfg.optLevel << ")...\n";
+                    }
+                    t0 = std::chrono::steady_clock::now();
                     citu::IROptimizer optimizer;
                     optimizer.optimize(irGen.program());
+                    msOpt = elapsedMs(t0, std::chrono::steady_clock::now());
+                    irCountAfter = countIRInstructions(irGen.program());
                     const std::string optSummary = optimizer.stats().summary();
 
-                    if (emitOptIR) {
-                        irGen.program().writeOptIRFile(displayName, optIrPath, optSummary, errors);
+                    if (cfg.emitOptIR) {
+                        irGen.program().writeOptIRFile(cfg.displayName, optIrPath, optSummary, errors);
                     }
-                    if (printOptIR) {
-                        std::cout << irGen.program().formatOptIR(displayName, optSummary);
+                    if (cfg.printOptIR) {
+                        std::cout << irGen.program().formatOptIR(cfg.displayName, optSummary);
+                    }
+                } else if ((cfg.emitOptIR || cfg.printOptIR) && !errors.hasErrors()) {
+                    // -O0 with explicit --emit-opt-ir writes unoptimized IR clearly marked -O0
+                    const std::string summary = "disabled (-O0)";
+                    if (cfg.emitOptIR) {
+                        irGen.program().writeOptIRFile(cfg.displayName, optIrPath, summary, errors);
+                    }
+                    if (cfg.printOptIR) {
+                        std::cout << irGen.program().formatOptIR(cfg.displayName, summary);
+                    }
+                }
+
+                // Opt-in -ai hook (wired to local LLM in Sub-Phase 8.3)
+                if (cfg.enableAI && cfg.verbose) {
+                    std::cout << "[cituc] Opt-in AI mode (-ai, model='" << cfg.aiModelName
+                              << "') enabled; original source '" << cfg.inputFile
+                              << "' is read-only.\n";
+                }
+
+                // Stage 7: Apple Silicon ARM64 Target Code Generation
+                if (needAsm && !errors.hasErrors()) {
+                    bool runPeephole = (cfg.optLevel >= 2);
+                    if (cfg.verbose) {
+                        std::cout << "[cituc] Stage 7: ARM64 CodeGen (peephole="
+                                  << (runPeephole ? "on" : "off") << ")...\n";
+                    }
+                    t0 = std::chrono::steady_clock::now();
+                    citu::ARM64Emitter emitter;
+                    emitter.emitProgram(irGen.program(), &semantic.symbolTable(), runPeephole);
+                    msAsm = elapsedMs(t0, std::chrono::steady_clock::now());
+
+                    peepholeRemoved = emitter.peepholeStats().totalChanges();
+
+                    if (cfg.emitAsm || cfg.stopAtAsm) {
+                        emitter.writeAssemblyFile(cfg.displayName, asmPath, errors);
+                    }
+                    if (cfg.printAsm) {
+                        std::cout << emitter.formatAssembly(cfg.displayName);
                     }
 
-                    // Stage 7: Apple Silicon ARM64 Target Code Generation & Peephole Optimizer
-                    if (needAsm && !errors.hasErrors()) {
-                        citu::ARM64Emitter emitter;
-                        emitter.emitProgram(irGen.program(), &semantic.symbolTable(), true);
+                    // Binary / Assembly Layout Itemizer (--itemize or --stats)
+                    if (cfg.itemizeLayout || cfg.showStats) {
+                        citu::BinaryLayoutReport report =
+                            citu::BinaryItemizer::analyze(emitter, cfg.displayName, cfg.optLevel);
+                        asmInsnCount = report.totalInstructions;
+                        textCodeBytes = report.estimatedTextBytes;
 
-                        if (emitAsm) {
-                            emitter.writeAssemblyFile(displayName, asmPath, errors);
-                        }
-                        if (printAsm) {
-                            std::cout << emitter.formatAssembly(displayName);
+                        if (cfg.itemizeLayout) {
+                            citu::BinaryItemizer::writeReportFile(report, layoutPath, errors);
                         }
                     }
                 }
             }
         }
 
-        if (emitAst && result.ast != nullptr) {
-            citu::ProgramNode::writeToFile(result.ast, displayName, astPath, errors);
+        if (cfg.emitAst && result.ast != nullptr) {
+            citu::ProgramNode::writeToFile(result.ast, cfg.displayName, astPath, errors);
         }
-        if (printAst && result.ast != nullptr) {
-            std::cout << result.ast->format(displayName);
+        if (cfg.printAst && result.ast != nullptr) {
+            std::cout << result.ast->format(cfg.displayName);
         }
     }
 
@@ -276,20 +254,46 @@ int main(int argc, char* argv[]) {
     }
 
     if (errors.hasErrors()) {
-        std::cerr << "[Phase 7] Compilation stopped with " << errors.errorCount()
+        std::cerr << "[cituc] Compilation stopped with " << errors.errorCount()
                   << " error(s) and " << errors.warningCount() << " warning(s).\n";
         return 1;
     }
 
-    std::cout << "[Phase 7] Success: '" << inputPath << "' -> "
-              << (emitPrep ? "'" + prepPath + "' " : "")
-              << (emitTokens ? "'" + tokensPath + "' " : "")
-              << (emitParseTree ? "'" + parseTreePath + "' " : "")
-              << (emitAst ? "'" + astPath + "' " : "")
-              << (emitSymtab ? "'" + symtabPath + "' " : "")
-              << (emitIR ? "'" + irPath + "' " : "")
-              << (emitOptIR ? "'" + optIrPath + "' " : "")
-              << (emitAsm ? "'" + asmPath + "' " : "")
+    double totalMs = elapsedMs(tTotalStart, std::chrono::steady_clock::now());
+
+    if (cfg.showStats) {
+        std::cout << "\n--- cituc Compilation Stats (-O" << cfg.optLevel
+                  << (cfg.enableAI ? " + -ai" : "") << ") ---\n"
+                  << std::fixed << std::setprecision(2)
+                  << "  Timings (ms) : prep=" << msPrep
+                  << " lex=" << msLex
+                  << " parse=" << msParse
+                  << " sema=" << msSema
+                  << " ir=" << msIR
+                  << " opt=" << msOpt
+                  << " asm=" << msAsm
+                  << " | total=" << totalMs << " ms\n"
+                  << "  IR Quadruples: " << irCountBefore << " -> " << irCountAfter
+                  << " (delta " << (irCountAfter - irCountBefore) << ")\n"
+                  << "  ARM64 Output : " << asmInsnCount << " instructions ("
+                  << textCodeBytes << " code bytes, " << peepholeRemoved
+                  << " peephole cleanups)\n";
+        long long asmBytes = citu::BinaryItemizer::queryFileSizeBytes(asmPath);
+        if (asmBytes >= 0) {
+            std::cout << "  Assembly File: " << asmPath << " (" << asmBytes << " bytes)\n";
+        }
+    }
+
+    std::cout << "[cituc] Success (-O" << cfg.optLevel << "): '" << cfg.inputFile << "' -> "
+              << (cfg.emitPrep ? "'" + prepPath + "' " : "")
+              << (cfg.emitTokens ? "'" + tokensPath + "' " : "")
+              << (cfg.emitParseTree ? "'" + parseTreePath + "' " : "")
+              << (cfg.emitAst ? "'" + astPath + "' " : "")
+              << (cfg.emitSymtab ? "'" + symtabPath + "' " : "")
+              << (cfg.emitIR ? "'" + irPath + "' " : "")
+              << (cfg.emitOptIR ? "'" + optIrPath + "' " : "")
+              << ((cfg.emitAsm || cfg.stopAtAsm) ? "'" + asmPath + "' " : "")
+              << (cfg.itemizeLayout ? "'" + layoutPath + "' " : "")
               << "(" << stream.size() << " tokens, 0 errors, "
               << errors.warningCount() << " warnings)\n";
     return 0;
