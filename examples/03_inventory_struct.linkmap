@@ -1,0 +1,190 @@
+========================================================================
+  Citu Compiler (cituc) — Mach-O ARM64 Link Map & Relocation Audit
+========================================================================
+Object File        : examples/03_inventory_struct.o (3976 bytes)
+Executable Output  : examples/03_inventory_struct.out (33592 bytes)
+Entry Point        : _main
+Target Architecture: arm64 (Apple Silicon Mach-O)
+macOS SDK Root     : /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk
+Linked Libraries   : libSystem.tbd
+
+[1] Resolved Local Symbols (23)
+------------------------------------------------------------------------
+  Offset (Hex)     | Scope  | Section          | Symbol
+  -----------------+--------+------------------+-------------------------
+  0x00000000000000 | global | __TEXT,__text    | _calculateTotal
+  0x0000000000005c | global | __TEXT,__text    | _main
+  0x000000000004e0 | local  | __TEXT,__text    | _printLine
+  0x00000000000508 | local  | __TEXT,__text    | _printDivider
+  0x00000000000548 | local  | __TEXT,__cstring | L_.str.0
+  0x0000000000055e | local  | __TEXT,__cstring | L_.str.1
+  0x00000000000567 | local  | __TEXT,__cstring | L_.str.2
+  0x0000000000056a | local  | __TEXT,__cstring | L_.str.3
+  0x0000000000056f | local  | __TEXT,__cstring | L_.str.4
+  0x00000000000577 | local  | __TEXT,__cstring | L_.str.5
+  0x0000000000057a | local  | __TEXT,__cstring | L_.str.6
+  0x0000000000057c | local  | __TEXT,__cstring | L_.str.7
+  0x00000000000584 | local  | __TEXT,__cstring | L_.str.8
+  0x000000000005a3 | local  | __TEXT,__cstring | L_.str.9
+  0x000000000005c4 | local  | __TEXT,__cstring | L_.str.10
+  0x000000000005e1 | local  | __TEXT,__cstring | L_.str.11
+  0x000000000005e7 | local  | __TEXT,__cstring | L_.str.12
+  0x000000000005ff | local  | __TEXT,__cstring | L_.str.13
+  0x00000000000618 | local  | __TEXT,__cstring | L_.str.14
+  0x00000000000630 | local  | __TEXT,__cstring | L_.str.15
+  0x00000000000648 | local  | __TEXT,__cstring | L_.str.16
+  0x0000000000065f | local  | __TEXT,__cstring | L_.str.17
+  0x00000000000663 | local  | __TEXT,__cstring | L_.str.18
+
+[2] Resolved External Runtime Symbols (2)
+------------------------------------------------------------------------
+  Symbol               | Source Library   | Status
+  ---------------------+------------------+-------------------------
+  _printf              | libSystem.tbd    | resolved (dynamic stub)
+  _scanf               | libSystem.tbd    | resolved (dynamic stub)
+
+[3] Audited Mach-O ARM64 Relocations (140 entries)
+------------------------------------------------------------------------
+  Offset     | Section       | PC-Rel | Len | Type                    | Target
+  -----------+---------------+--------+-----+-------------------------+------------------
+  0x0000051c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000518 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.18
+  0x00000514 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.18
+  0x000004f8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000004f4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.17
+  0x000004f0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.17
+  0x000004d8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000004d4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x000004d0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x000004c8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000004c4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000004c0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000004b4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.16
+  0x000004b0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.16
+  0x000004a8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000004a4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x000004a0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x00000498 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000494 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x00000490 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000484 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.15
+  0x00000480 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.15
+  0x00000434 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000430 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x0000042c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x00000424 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000420 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.3
+  0x0000041c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.3
+  0x00000404 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000400 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000003fc | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000003f0 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.14
+  0x000003ec | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.14
+  0x000003e8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000003e4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x000003e0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x000003d8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000003d4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.5
+  0x000003d0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.5
+  0x000003bc | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000003b8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000003b4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000003a8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.13
+  0x000003a4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.13
+  0x00000378 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _calculateTotal
+  0x0000035c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000358 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x00000354 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x0000034c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000348 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x00000344 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000338 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.12
+  0x00000334 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.12
+  0x0000032c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000328 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.3
+  0x00000324 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.3
+  0x0000030c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000308 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x00000304 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000002f8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.11
+  0x000002f4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.11
+  0x000002e0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000002dc | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x000002d8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x000002d0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000002cc | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000002c8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000002bc | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.10
+  0x000002b8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.10
+  0x000002a4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000002a0 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x0000029c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x00000294 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000290 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x0000028c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000280 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.9
+  0x0000027c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.9
+  0x00000240 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _scanf
+  0x0000023c | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.3
+  0x00000238 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.3
+  0x00000224 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000220 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x0000021c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x00000214 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000210 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x0000020c | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000200 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.8
+  0x000001fc | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.8
+  0x000001f8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printDivider
+  0x000001f4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000001f0 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x000001ec | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x000001e4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000001e0 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.5
+  0x000001dc | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.5
+  0x000001bc | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000001b8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000001b4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000001a8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.4
+  0x000001a4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.4
+  0x0000019c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000198 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.3
+  0x00000194 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.3
+  0x0000017c | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000178 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x00000174 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000168 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.7
+  0x00000164 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.7
+  0x00000160 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x0000015c | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.6
+  0x00000158 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.6
+  0x00000150 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x0000014c | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.5
+  0x00000148 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.5
+  0x00000128 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000124 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x00000120 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x00000114 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.4
+  0x00000110 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.4
+  0x00000108 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x00000104 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.3
+  0x00000100 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.3
+  0x000000e8 | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printf
+  0x000000e4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.2
+  0x000000e0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.2
+  0x000000d4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.1
+  0x000000d0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.1
+  0x000000cc | __TEXT,__text | yes    | 4   | ARM64_RELOC_BRANCH26    | _printLine
+  0x000000c8 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | L_.str.0
+  0x000000c4 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | L_.str.0
+  0x000000a4 | __TEXT,__text | no     | 4   | ARM64_RELOC_ADDEND      | addend
+  0x000000a4 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | ltmp1
+  0x000000a0 | __TEXT,__text | no     | 4   | ARM64_RELOC_ADDEND      | addend
+  0x000000a0 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | ltmp1
+  0x00000078 | __TEXT,__text | no     | 4   | ARM64_RELOC_ADDEND      | addend
+  0x00000078 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | ltmp1
+  0x00000074 | __TEXT,__text | no     | 4   | ARM64_RELOC_ADDEND      | addend
+  0x00000074 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | ltmp1
+  0x00000028 | __TEXT,__text | no     | 4   | ARM64_RELOC_PAGEOFF12   | ltmp1
+  0x00000024 | __TEXT,__text | yes    | 4   | ARM64_RELOC_PAGE21      | ltmp1
+========================================================================

@@ -200,12 +200,10 @@ CLIParseResult CLIParser::parse(int argc, const char* const* argv) {
         }
     }
 
-    // Preserve default full artifact emission when no explicit --emit-* or -S/-c flag is given
-    if (!cfg.explicitEmitFlag && !cfg.compileOnly) {
-        cfg.emitPrep = cfg.emitTokens = cfg.emitParseTree = cfg.emitAst = true;
-        cfg.emitSymtab = cfg.emitIR = true;
-        cfg.emitOptIR = (cfg.optLevel >= 1);
-        cfg.emitAsm = true;
+    // Default mode (no explicit --emit-*, -S, or -c): build the final executable cleanly
+    // Use --emit-all to emit every intermediate artifact (.prep through .linkmap).
+    if (!cfg.explicitEmitFlag && !cfg.compileOnly && !cfg.stopAtAsm) {
+        cfg.emitLinkMap = false;
     }
 
     return res;

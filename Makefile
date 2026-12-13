@@ -9,7 +9,8 @@ IR_SRCS       := src/ir/ir_generator.cpp
 OPT_SRCS      := src/optimizer/local_optimizer.cpp src/optimizer/data_flow.cpp src/optimizer/global_optimizer.cpp src/optimizer/ir_optimizer.cpp
 CODEGEN_SRCS  := src/codegen/register_allocator.cpp src/codegen/arm64_emitter.cpp
 CLI_LIB_SRCS  := src/cli/cli_parser.cpp src/cli/binary_itemizer.cpp
-LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS) $(OPT_SRCS) $(CODEGEN_SRCS) $(CLI_LIB_SRCS)
+LINKER_SRCS   := src/linker/object_builder.cpp src/linker/linker.cpp
+LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS) $(OPT_SRCS) $(CODEGEN_SRCS) $(CLI_LIB_SRCS) $(LINKER_SRCS)
 CLI_SRC       := src/main.cpp
 
 TEST_P2_SRC := tests/test_phase2_qa_qc.cpp
@@ -41,7 +42,9 @@ HEADERS := include/common/error_reporter.hpp \
            include/codegen/register_allocator.hpp \
            include/codegen/arm64_emitter.hpp \
            include/cli/cli_parser.hpp \
-           include/cli/binary_itemizer.hpp
+           include/cli/binary_itemizer.hpp \
+           include/linker/object_builder.hpp \
+           include/linker/linker.hpp
 
 BIN_CLI        := cituc
 BIN_CLI_COMPAT := citu

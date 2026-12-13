@@ -18,6 +18,9 @@ test_phase8_qa_qc_asan
 *.dSYM/
 build/
 .DS_Store
+examples/*.o
+examples/*.out
+examples/*.exe
 
 # Local IDE & QA/QC test files (not pushed to repo)
 .clangd

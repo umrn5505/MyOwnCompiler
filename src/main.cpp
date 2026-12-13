@@ -7,6 +7,8 @@
 #include "../include/ir/ir_generator.hpp"
 #include "../include/lexer/lexer.hpp"
 #include "../include/lexer/preprocessor.hpp"
+#include "../include/linker/linker.hpp"
+#include "../include/linker/object_builder.hpp"
 #include "../include/optimizer/ir_optimizer.hpp"
 #include "../include/parser/ast.hpp"
 #include "../include/parser/parse_tree.hpp"
@@ -15,6 +17,7 @@
 #include "../include/semantic/symbol_table.hpp"
 
 #include <chrono>
+#include <cstdio>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -67,18 +70,28 @@ int main(int argc, char* argv[]) {
     const std::string irPath        = stem + ".ir";
     const std::string optIrPath     = stem + ".opt.ir";
     const std::string asmPath       = cfg.stopAtAsm ? cfg.outputFile : (stem + ".s");
+    const std::string objPath       = cfg.compileOnly ? cfg.outputFile : (stem + ".o");
+    const std::string linkMapPath   = stem + ".linkmap";
     const std::string layoutPath    = stem + ".layout.txt";
+    const std::string exePath       = cfg.outputFile;
+
+    bool needLink     = !cfg.prepOnly && !cfg.stopAtAsm && !cfg.compileOnly &&
+                        (cfg.emitAll || !cfg.explicitEmitFlag);
+    bool needAssemble = cfg.compileOnly || needLink;
+    bool keepAsmFile  = cfg.emitAsm || cfg.stopAtAsm;
+    bool keepObjFile  = cfg.compileOnly || cfg.emitAll;
 
     citu::ErrorList errors;
 
     auto tTotalStart = std::chrono::steady_clock::now();
     double msPrep = 0.0, msLex = 0.0, msParse = 0.0, msSema = 0.0;
-    double msIR = 0.0, msOpt = 0.0, msAsm = 0.0;
+    double msIR = 0.0, msOpt = 0.0, msAsm = 0.0, msObj = 0.0, msLink = 0.0;
     int irCountBefore = 0;
     int irCountAfter = 0;
     int asmInsnCount = 0;
     int peepholeRemoved = 0;
     int textCodeBytes = 0;
+    long long finalBinaryBytes = -1;
 
     if (cfg.verbose) {
         std::cout << "[cituc] input='" << cfg.inputFile
@@ -117,9 +130,9 @@ int main(int argc, char* argv[]) {
     }
     msLex = elapsedMs(t0, std::chrono::steady_clock::now());
 
-    // Stages 3-7: Parser -> Semantic -> IR -> Optimizer -> ARM64 CodeGen -> Itemizer
-    bool needAsm = (cfg.emitAsm || cfg.printAsm || cfg.stopAtAsm ||
-                    cfg.compileOnly || cfg.itemizeLayout || cfg.showStats);
+    // Stages 3-8: Parser -> Semantic -> IR -> Optimizer -> ARM64 -> Assembler -> Linker
+    bool needAsm = (keepAsmFile || cfg.printAsm || needAssemble ||
+                    cfg.itemizeLayout || cfg.showStats);
     bool needOpt = ((cfg.optLevel >= 1) && (cfg.emitOptIR || cfg.printOptIR || needAsm)) ||
                    cfg.emitOptIR || cfg.printOptIR;
     bool needIR  = (cfg.emitIR || cfg.printIR || needOpt || needAsm);
@@ -188,7 +201,6 @@ int main(int argc, char* argv[]) {
                         std::cout << irGen.program().formatOptIR(cfg.displayName, optSummary);
                     }
                 } else if ((cfg.emitOptIR || cfg.printOptIR) && !errors.hasErrors()) {
-                    // -O0 with explicit --emit-opt-ir writes unoptimized IR clearly marked -O0
                     const std::string summary = "disabled (-O0)";
                     if (cfg.emitOptIR) {
                         irGen.program().writeOptIRFile(cfg.displayName, optIrPath, summary, errors);
@@ -219,17 +231,62 @@ int main(int argc, char* argv[]) {
 
                     peepholeRemoved = emitter.peepholeStats().totalChanges();
 
-                    if (cfg.emitAsm || cfg.stopAtAsm) {
-                        emitter.writeAssemblyFile(cfg.displayName, asmPath, errors);
+                    std::string effectiveAsmPath = keepAsmFile ? asmPath : (stem + ".tmp.s");
+                    if (keepAsmFile || needAssemble) {
+                        emitter.writeAssemblyFile(cfg.displayName, effectiveAsmPath, errors);
                     }
                     if (cfg.printAsm) {
                         std::cout << emitter.formatAssembly(cfg.displayName);
                     }
 
+                    // Stage 8A: Assemble ARM64 .s -> Mach-O Relocatable Object (.o)
+                    std::string inspectedBinaryPath = "";
+                    if (needAssemble && !errors.hasErrors()) {
+                        if (cfg.verbose) std::cout << "[cituc] Stage 8A: Assembling Mach-O object...\n";
+                        std::string effectiveObjPath = keepObjFile ? objPath : (stem + ".tmp.o");
+                        t0 = std::chrono::steady_clock::now();
+                        citu::ObjectFileInfo objInfo;
+                        bool asOk = citu::ObjectBuilder::assemble(
+                            effectiveAsmPath, effectiveObjPath, objInfo, errors, cfg.verbose);
+                        msObj = elapsedMs(t0, std::chrono::steady_clock::now());
+
+                        if (!keepAsmFile) {
+                            std::remove(effectiveAsmPath.c_str());
+                        }
+
+                        if (asOk && cfg.compileOnly) {
+                            inspectedBinaryPath = effectiveObjPath;
+                            finalBinaryBytes = objInfo.objectSizeBytes;
+                        }
+
+                        // Stage 8B: Link Mach-O .o -> Standalone macOS Executable
+                        if (asOk && needLink && !errors.hasErrors()) {
+                            if (cfg.verbose) std::cout << "[cituc] Stage 8B: Linking Mach-O executable...\n";
+                            t0 = std::chrono::steady_clock::now();
+                            citu::LinkMap linkMap;
+                            bool ldOk = citu::Linker::link(
+                                objInfo, exePath, linkMap, errors, cfg.verbose);
+                            msLink = elapsedMs(t0, std::chrono::steady_clock::now());
+
+                            if (ldOk) {
+                                inspectedBinaryPath = exePath;
+                                finalBinaryBytes = linkMap.executableBytes;
+                                if (cfg.emitLinkMap) {
+                                    citu::Linker::writeLinkMapFile(linkMap, linkMapPath, errors);
+                                }
+                            }
+                        }
+
+                        if (!keepObjFile) {
+                            std::remove(effectiveObjPath.c_str());
+                        }
+                    }
+
                     // Binary / Assembly Layout Itemizer (--itemize or --stats)
-                    if (cfg.itemizeLayout || cfg.showStats) {
+                    if ((cfg.itemizeLayout || cfg.showStats) && !errors.hasErrors()) {
                         citu::BinaryLayoutReport report =
-                            citu::BinaryItemizer::analyze(emitter, cfg.displayName, cfg.optLevel);
+                            citu::BinaryItemizer::analyze(emitter, cfg.displayName,
+                                                          cfg.optLevel, inspectedBinaryPath);
                         asmInsnCount = report.totalInstructions;
                         textCodeBytes = report.estimatedTextBytes;
 
@@ -271,16 +328,24 @@ int main(int argc, char* argv[]) {
                   << " sema=" << msSema
                   << " ir=" << msIR
                   << " opt=" << msOpt
-                  << " asm=" << msAsm
-                  << " | total=" << totalMs << " ms\n"
+                  << " asm=" << msAsm;
+        if (needAssemble) std::cout << " as=" << msObj;
+        if (needLink)     std::cout << " ld=" << msLink;
+        std::cout << " | total=" << totalMs << " ms\n"
                   << "  IR Quadruples: " << irCountBefore << " -> " << irCountAfter
                   << " (delta " << (irCountAfter - irCountBefore) << ")\n"
                   << "  ARM64 Output : " << asmInsnCount << " instructions ("
                   << textCodeBytes << " code bytes, " << peepholeRemoved
                   << " peephole cleanups)\n";
-        long long asmBytes = citu::BinaryItemizer::queryFileSizeBytes(asmPath);
-        if (asmBytes >= 0) {
-            std::cout << "  Assembly File: " << asmPath << " (" << asmBytes << " bytes)\n";
+        if (finalBinaryBytes >= 0) {
+            std::cout << "  Output Binary: "
+                      << (cfg.compileOnly ? objPath : exePath)
+                      << " (" << finalBinaryBytes << " bytes)\n";
+        } else if (keepAsmFile) {
+            long long asmBytes = citu::BinaryItemizer::queryFileSizeBytes(asmPath);
+            if (asmBytes >= 0) {
+                std::cout << "  Assembly File: " << asmPath << " (" << asmBytes << " bytes)\n";
+            }
         }
     }
 
@@ -292,7 +357,10 @@ int main(int argc, char* argv[]) {
               << (cfg.emitSymtab ? "'" + symtabPath + "' " : "")
               << (cfg.emitIR ? "'" + irPath + "' " : "")
               << (cfg.emitOptIR ? "'" + optIrPath + "' " : "")
-              << ((cfg.emitAsm || cfg.stopAtAsm) ? "'" + asmPath + "' " : "")
+              << (keepAsmFile ? "'" + asmPath + "' " : "")
+              << (keepObjFile ? "'" + objPath + "' " : "")
+              << (cfg.emitLinkMap && needLink ? "'" + linkMapPath + "' " : "")
+              << (needLink ? "'" + exePath + "' " : "")
               << (cfg.itemizeLayout ? "'" + layoutPath + "' " : "")
               << "(" << stream.size() << " tokens, 0 errors, "
               << errors.warningCount() << " warnings)\n";
