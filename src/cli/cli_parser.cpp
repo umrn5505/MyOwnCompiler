@@ -47,7 +47,7 @@ void CLIParser::printUsage(const char* progName, std::ostream& out) {
         << "  -O1                Software IR optimization only (CFG folding/DCE/LICM)\n"
         << "  -O2                Software IR + ARM64 hardware peephole optimization (default)\n"
         << "  -ai                Opt-in on-demand local AI logic optimizer (non-destructive)\n"
-        << "  --ai-model <name>  Override local AI model (default: qwen2.5-coder:1.5b)\n\n"
+        << "  --ai-model <name>  Override local AI model (default: qwen2.5-coder:3b)\n\n"
         << "Inspection & Diagnostics:\n"
         << "  --itemize          Emit <stem>.layout.txt itemizing assembly & binary sections\n"
         << "  --stats            Print phase timings, instruction deltas, and binary size\n"

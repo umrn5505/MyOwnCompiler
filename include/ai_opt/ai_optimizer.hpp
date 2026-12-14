@@ -66,9 +66,6 @@ struct AIOptMetrics {
 class AIOptimizer {
 private:
     static std::string jsonEscape(const std::string& raw);
-    static bool extractJsonStringField(const std::string& json,
-                                       const std::string& fieldName,
-                                       std::string& outValue);
     static std::string buildOptimizationPrompt(const std::string& irText);
     static bool queryOllamaLocal(const std::string& modelName,
                                  const std::string& prompt,
@@ -87,6 +84,11 @@ private:
     static void countProgramIR(const IRProgram& prog, int& outBlocks, int& outInsns);
 
 public:
+    // Decode a JSON string field (including \uXXXX escapes from Go's encoding/json)
+    static bool extractJsonStringField(const std::string& json,
+                                       const std::string& fieldName,
+                                       std::string& outValue);
+
     // Run opt-in AI IR optimization in-place on `program`.
     // Optional `overrideResponse` allows deterministic unit/QA testing without a live LLM.
     static AIOptMetrics optimize(IRProgram& program,

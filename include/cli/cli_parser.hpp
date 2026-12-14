@@ -22,7 +22,7 @@ struct CompilerConfig {
 
     // Strict opt-in AI logic optimizer (ALWAYS false unless user passes -ai)
     bool        enableAI;
-    std::string aiModelName;     // Default "qwen2.5-coder:1.5b", overridable via --ai-model
+    std::string aiModelName;     // Default "qwen2.5-coder:3b", overridable via --ai-model
 
     // Pipeline stop / mode controls
     bool        prepOnly;        // --prep-only
@@ -64,7 +64,7 @@ struct CompilerConfig {
           displayName(""),
           optLevel(2),
           enableAI(false),
-          aiModelName("qwen2.5-coder:1.5b"),
+          aiModelName("qwen2.5-coder:3b"),
           prepOnly(false),
           stopAtAsm(false),
           compileOnly(false),

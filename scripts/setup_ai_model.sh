@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # setup_ai_model.sh — On-Demand Local Coding Model Setup for `cituc -ai`
-# Pulls a lightweight local coding LLM (default: qwen2.5-coder:1.5b; also
-# supports qwen3:1.7b) via Ollama for Apple Silicon macOS.
+# Pulls a lightweight local coding LLM (default: qwen2.5-coder:3b; also
+# supports qwen2.5-coder:1.5b and qwen3:1.7b) via Ollama for Apple Silicon macOS.
 # ==============================================================================
 set -euo pipefail
 
-MODEL="${1:-qwen2.5-coder:1.5b}"
+MODEL="${1:-qwen2.5-coder:3b}"
 OLLAMA_URL="${OLLAMA_HOST:-http://127.0.0.1:11434}"
 
 echo "========================================================================"
