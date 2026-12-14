@@ -36,3 +36,4 @@ tests/test_phase7_qa_qc.cpp
 tests/test_phase8_qa_qc.cpp
 doc/Phase2_QA_QC_Report.md
 STUDY_GUIDE_README.md
+EVALUATION_README.md
