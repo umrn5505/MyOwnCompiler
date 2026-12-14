@@ -12,9 +12,6 @@ _acceptReading:
     stp x19, x20, [sp, #0]
     mov x19, x0
 L_acceptReading_B0:
-    mov x16, #0
-    adrp x17, _citu_static_acceptReading_validCount@PAGE
-    str x16, [x17, _citu_static_acceptReading_validCount@PAGEOFF]
     mov x17, #0
     cmp x19, x17
     b.ge L_acceptReading_B1

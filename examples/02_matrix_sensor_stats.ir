@@ -5,7 +5,6 @@
 FUNCTION acceptReading(reading) -> bool:
   BLOCK B0 (ENTRY):
     Preds: [] | Succs: [B2, B1]
-    validCount = 0
     t0 = reading < 0
     IF_FALSE t0 GOTO B1
   BLOCK B1:

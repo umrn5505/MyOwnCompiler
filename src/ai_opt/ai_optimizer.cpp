@@ -101,6 +101,30 @@ bool AIOptimizer::extractJsonStringField(const std::string& json,
                 case '"':  outValue += '"';  break;
                 case '\\': outValue += '\\'; break;
                 case '/':  outValue += '/';  break;
+                case 'u': {
+                    // Decode \uXXXX (Go's encoding/json in Ollama escapes '<', '>', '&' as \u003c, \u003e, \u0026)
+                    if (pos + 4 <= json.size()) {
+                        unsigned int code = 0;
+                        bool validHex = true;
+                        for (int h = 0; h < 4; ++h) {
+                            char hc = json[pos + h];
+                            code <<= 4;
+                            if (hc >= '0' && hc <= '9') code |= static_cast<unsigned int>(hc - '0');
+                            else if (hc >= 'a' && hc <= 'f') code |= static_cast<unsigned int>(hc - 'a' + 10);
+                            else if (hc >= 'A' && hc <= 'F') code |= static_cast<unsigned int>(hc - 'A' + 10);
+                            else { validHex = false; break; }
+                        }
+                        if (validHex) {
+                            pos += 4;
+                            if (code < 0x80) {
+                                outValue += static_cast<char>(code);
+                            }
+                            break;
+                        }
+                    }
+                    outValue += 'u';
+                    break;
+                }
                 default:   outValue += esc;  break;
             }
         } else {
@@ -113,17 +137,59 @@ bool AIOptimizer::extractJsonStringField(const std::string& json,
 std::string AIOptimizer::buildOptimizationPrompt(const std::string& irText) {
     std::ostringstream p;
     p << "You are a compiler middle-end IR optimizer for the Citu language.\n"
-      << "Rules:\n"
-      << "1. Identify wasteful algorithmic patterns in the CFG Three-Address Code below "
-      << "(such as empty/redundant delay loops whose results are dead, closed-form constant loops, "
-      << "or redundant branches).\n"
-      << "2. Strictly preserve ALL observable I/O calls (__citu_print_*, __citu_input_*, printLine, "
-      << "printDivider), function signatures, and return values.\n"
-      << "3. Output an optional single-line comment starting with '# RATIONALE: ...' followed by "
-      << "the optimized CFG in the EXACT input format (FUNCTION / BLOCK B0 (ENTRY): / "
-      << "Preds: [...] | Succs: [...] / TAC instructions). If no safe optimization exists, "
-      << "output NO_CHANGE.\n\n"
-      << "INPUT IR:\n"
+      << "Your job is to optimize wasteful algorithmic logic in the CFG Three-Address Code (TAC) below.\n\n"
+      << "Optimization Rules:\n"
+      << "1. REMOVE side-effect-free delay/spin loops whose computed variables are never used by any\n"
+      << "   print/input/CALL or RETURN instruction.\n"
+      << "2. REPLACE constant-iteration accumulation loops (e.g., adding 1 for i = 0..N-1) with their\n"
+      << "   exact closed-form constant result (e.g., sum = N).\n"
+      << "3. Strictly preserve EVERY function signature, return value, and ALL observable I/O calls\n"
+      << "   (__citu_print_*, __citu_input_*, printLine, printDivider) in the exact same order.\n"
+      << "4. Output ONLY '# RATIONALE: <one sentence>' followed by the optimized CFG in the EXACT\n"
+      << "   input syntax (FUNCTION / BLOCK B0 (ENTRY): / Preds: [...] | Succs: [...] / TAC lines).\n"
+      << "   Do NOT add extra prose outside '# RATIONALE:'. Only output NO_CHANGE if every loop\n"
+      << "   performs real I/O or non-trivial work that cannot be simplified.\n\n"
+      << "Example Input:\n"
+      << "FUNCTION main() -> int:\n"
+      << "  BLOCK B0 (ENTRY):\n"
+      << "    Preds: [] | Succs: [B1]\n"
+      << "    dummy = 0\n"
+      << "    k = 0\n"
+      << "    GOTO B1\n"
+      << "  BLOCK B1:\n"
+      << "    Preds: [B0, B3] | Succs: [B2, B4]\n"
+      << "    t0 = k < 1000\n"
+      << "    IF_FALSE t0 GOTO B4\n"
+      << "  BLOCK B2:\n"
+      << "    Preds: [B1] | Succs: [B3]\n"
+      << "    t1 = dummy + 1\n"
+      << "    dummy = t1\n"
+      << "    GOTO B3\n"
+      << "  BLOCK B3:\n"
+      << "    Preds: [B2] | Succs: [B1]\n"
+      << "    t2 = k + 1\n"
+      << "    k = t2\n"
+      << "    GOTO B1\n"
+      << "  BLOCK B4:\n"
+      << "    Preds: [B1] | Succs: [B5]\n"
+      << "    PARAM 7\n"
+      << "    CALL __citu_print_int, 1\n"
+      << "    RETURN 0\n"
+      << "  BLOCK B5 (EXIT):\n"
+      << "    Preds: [B4] | Succs: []\n"
+      << "    (empty)\n\n"
+      << "Example Output:\n"
+      << "# RATIONALE: Removed dead 1000-iteration spin loop because 'dummy' is never used.\n"
+      << "FUNCTION main() -> int:\n"
+      << "  BLOCK B0 (ENTRY):\n"
+      << "    Preds: [] | Succs: [B1]\n"
+      << "    PARAM 7\n"
+      << "    CALL __citu_print_int, 1\n"
+      << "    RETURN 0\n"
+      << "  BLOCK B1 (EXIT):\n"
+      << "    Preds: [B0] | Succs: []\n"
+      << "    (empty)\n\n"
+      << "Now optimize this INPUT IR:\n"
       << irText << "\n";
     return p.str();
 }
@@ -148,7 +214,7 @@ bool AIOptimizer::queryOllamaLocal(const std::string& modelName,
     std::string baseUrl = (envHost != nullptr && envHost[0] != '\0')
                               ? std::string(envHost)
                               : std::string("http://127.0.0.1:11434");
-    std::string cmd = "curl -sS --connect-timeout 2 --max-time 20 -X POST "
+    std::string cmd = "curl -sS --connect-timeout 2 --max-time 45 -X POST "
                       "'" + baseUrl + "/api/generate' "
                       "-H 'Content-Type: application/json' "
                       "--data-binary @" + reqPath + " 2>&1";
@@ -327,8 +393,21 @@ bool AIOptimizer::parseCandidateIR(const std::string& llmOutput,
                                    IRProgram& outCandidate,
                                    std::string& outRationale,
                                    std::string& outReason) {
-    if (llmOutput.find("NO_CHANGE") != std::string::npos &&
-        llmOutput.find("FUNCTION ") == std::string::npos) {
+    // Strip optional <think>...</think> reasoning blocks (e.g. from qwen3 models)
+    std::string cleaned = llmOutput;
+    while (true) {
+        size_t openPos = cleaned.find("<think>");
+        if (openPos == std::string::npos) break;
+        size_t closePos = cleaned.find("</think>", openPos + 7);
+        if (closePos == std::string::npos) {
+            cleaned.erase(openPos);
+            break;
+        }
+        cleaned.erase(openPos, (closePos + 8) - openPos);
+    }
+
+    if (cleaned.find("NO_CHANGE") != std::string::npos &&
+        cleaned.find("FUNCTION ") == std::string::npos) {
         outReason = "model reported NO_CHANGE";
         return false;
     }
@@ -363,7 +442,7 @@ bool AIOptimizer::parseCandidateIR(const std::string& llmOutput,
         return nullptr;
     };
 
-    std::istringstream iss(llmOutput);
+    std::istringstream iss(cleaned);
     std::string rawLine;
     CFG* currentCFG = nullptr;
     BasicBlock* currentBlock = nullptr;
@@ -411,7 +490,7 @@ bool AIOptimizer::parseCandidateIR(const std::string& llmOutput,
             if (baseCfg != nullptr) {
                 const NodeList<std::string>& pers = baseCfg->persistentVars();
                 for (size_t k = 0; k < pers.size(); ++k) {
-                    currentCFG->addPersistentVar(pers[k]);
+                    currentCFG->addPersistentVar(pers[k], baseCfg->getPersistentInitVal(pers[k]));
                 }
             }
 
@@ -478,6 +557,10 @@ bool AIOptimizer::parseCandidateIR(const std::string& llmOutput,
 
         if (line == "(empty)") continue;
 
+        if (currentCFG == nullptr) {
+            // Skip any leading prose before the first FUNCTION header
+            continue;
+        }
         if (currentBlock == nullptr) {
             outReason = "instruction outside BLOCK in AI IR";
             return false;
@@ -485,6 +568,10 @@ bool AIOptimizer::parseCandidateIR(const std::string& llmOutput,
 
         Quadruple q;
         if (!parseQuadrupleLine(line, q)) {
+            if (currentBlock == currentCFG->exitBlock()) {
+                // Ignore trailing explanation prose after an (EXIT) block
+                continue;
+            }
             outReason = "unparseable TAC instruction in AI IR: '" + line + "'";
             return false;
         }

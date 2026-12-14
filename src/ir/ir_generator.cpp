@@ -270,7 +270,22 @@ void IRGenerator::visit(BlockNode& node) {
 void IRGenerator::visit(VarDeclNode& node) {
     if (currentBlock_ == nullptr) return;
     if (node.isStatic && currentCFG_ != nullptr) {
-        currentCFG_->addPersistentVar(node.name);
+        std::string initVal = "0";
+        if (node.initializer != nullptr) {
+            if (const LiteralNode* lit = dynamic_cast<const LiteralNode*>(node.initializer)) {
+                initVal = lit->valueText;
+            } else if (const UnaryExprNode* un = dynamic_cast<const UnaryExprNode*>(node.initializer)) {
+                if (un->op == "-") {
+                    if (const LiteralNode* lit = dynamic_cast<const LiteralNode*>(un->operand)) {
+                        initVal = "-" + lit->valueText;
+                    }
+                }
+            }
+        }
+        // Static locals are initialized once in Mach-O __DATA,__data at load time,
+        // NOT reset on every invocation of the enclosing function.
+        currentCFG_->addPersistentVar(node.name, initVal);
+        return;
     }
     if (node.initializer != nullptr) {
         std::string rhs = evalExpr(node.initializer);

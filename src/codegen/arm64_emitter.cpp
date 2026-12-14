@@ -74,11 +74,17 @@ std::string ARM64Emitter::internFloat(double val) {
     return label;
 }
 
-void ARM64Emitter::registerStaticVar(const std::string& label, int byteSize) {
+void ARM64Emitter::registerStaticVar(const std::string& label, int byteSize,
+                                     const std::string& initVal) {
     for (size_t i = 0; i < staticData_.size(); ++i) {
-        if (staticData_[i].label == label) return;
+        if (staticData_[i].label == label) {
+            if (staticData_[i].initVal == "0" && initVal != "0") {
+                staticData_[i].initVal = initVal;
+            }
+            return;
+        }
     }
-    staticData_.push_back(StaticDataEntry(label, byteSize < 8 ? 8 : byteSize));
+    staticData_.push_back(StaticDataEntry(label, byteSize < 8 ? 8 : byteSize, initVal));
 }
 
 // ============================================================================
@@ -1243,6 +1249,16 @@ void ARM64Emitter::emitProgram(const IRProgram& program,
         fnAsm.functionName = cfg->functionName();
         fnAsm.allocation = allocator_.allocateFunction(cfg, symtab);
 
+        // Pre-register persistent static locals with their load-time initializers
+        const NodeList<std::string>& pers = cfg->persistentVars();
+        for (size_t p = 0; p < pers.size(); ++p) {
+            const AddressEntry* ae = fnAsm.allocation.addrDesc.find(pers[p]);
+            if (ae != nullptr && ae->isStatic) {
+                registerStaticVar(ae->staticLabel, ae->byteSize,
+                                  cfg->getPersistentInitVal(pers[p]));
+            }
+        }
+
         initFloatVarTracking(cfg, fnAsm.allocation, symtab);
 
         emitPrologue(fnAsm.instructions, cfg, fnAsm.allocation, symtab);
@@ -1312,7 +1328,22 @@ std::string ARM64Emitter::formatAssembly(const std::string& sourceFileName) cons
         out << "    .p2align 3\n";
         for (size_t i = 0; i < staticData_.size(); ++i) {
             out << staticData_[i].label << ":\n";
-            out << "    .quad 0\n";
+            const std::string& init = staticData_[i].initVal;
+            double dv = 0.0;
+            long long iv = 0;
+            if (init.find('.') != std::string::npos && LocalOptimizer::isFloatLiteral(init, dv)) {
+                out << "    .double " << std::setprecision(17) << dv << "\n";
+            } else if (init == "true") {
+                out << "    .quad 1\n";
+            } else if (init == "false") {
+                out << "    .quad 0\n";
+            } else if (LocalOptimizer::isIntLiteral(init, iv)) {
+                out << "    .quad " << iv << "\n";
+            } else if (parseCharLiteral(init, iv)) {
+                out << "    .quad " << iv << "\n";
+            } else {
+                out << "    .quad 0\n";
+            }
         }
     }
 

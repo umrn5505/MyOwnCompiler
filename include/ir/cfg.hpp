@@ -20,7 +20,8 @@ private:
     std::string           functionName_;
     std::string           returnType_;
     NodeList<std::string> paramNames_;
-    NodeList<std::string> persistentVars_; // static locals whose values must survive exit
+    NodeList<std::string> persistentVars_;     // static locals whose values must survive exit
+    NodeList<std::string> persistentInitVals_; // static load-time initializers (parallel to persistentVars_)
     NodeList<BasicBlock*> blocks_;
     BasicBlock*           entryBlock_;
     BasicBlock*           exitBlock_;
@@ -43,6 +44,7 @@ public:
           returnType_(retType),
           paramNames_(),
           persistentVars_(),
+          persistentInitVals_(),
           blocks_(),
           entryBlock_(nullptr),
           exitBlock_(nullptr),
@@ -176,14 +178,27 @@ public:
         paramNames_.push_back(param);
     }
 
-    void addPersistentVar(const std::string& varName) {
+    void addPersistentVar(const std::string& varName, const std::string& initVal = "0") {
         for (size_t i = 0; i < persistentVars_.size(); ++i) {
-            if (persistentVars_[i] == varName) return;
+            if (persistentVars_[i] == varName) {
+                persistentInitVals_[i] = initVal;
+                return;
+            }
         }
         persistentVars_.push_back(varName);
+        persistentInitVals_.push_back(initVal);
     }
 
     const NodeList<std::string>& persistentVars() const { return persistentVars_; }
+
+    std::string getPersistentInitVal(const std::string& varName) const {
+        for (size_t i = 0; i < persistentVars_.size(); ++i) {
+            if (persistentVars_[i] == varName) {
+                return persistentInitVals_[i];
+            }
+        }
+        return "0";
+    }
 
     void setExitBlock(BasicBlock* exitBlk) { exitBlock_ = exitBlk; }
 

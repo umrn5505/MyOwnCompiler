@@ -104,9 +104,11 @@ struct FloatConstEntry {
 struct StaticDataEntry {
     std::string label;    // e.g. "_citu_static_acceptReading_validCount"
     int         byteSize; // 8 bytes
+    std::string initVal;  // load-time constant initializer ("0" by default)
 
-    StaticDataEntry() : label(""), byteSize(8) {}
-    StaticDataEntry(const std::string& l, int sz) : label(l), byteSize(sz) {}
+    StaticDataEntry() : label(""), byteSize(8), initVal("0") {}
+    StaticDataEntry(const std::string& l, int sz, const std::string& init = "0")
+        : label(l), byteSize(sz), initVal(init) {}
 };
 
 // ============================================================================
@@ -171,7 +173,8 @@ private:
     // Constant pool & static registration
     std::string internString(const std::string& quotedLiteral);
     std::string internFloat(double val);
-    void registerStaticVar(const std::string& label, int byteSize);
+    void registerStaticVar(const std::string& label, int byteSize,
+                           const std::string& initVal = "0");
 
     // Type classification helpers for mixed int/float selection & struct field width
     void initFloatVarTracking(const CFG* cfg,
