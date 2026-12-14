@@ -10,7 +10,8 @@ OPT_SRCS      := src/optimizer/local_optimizer.cpp src/optimizer/data_flow.cpp s
 CODEGEN_SRCS  := src/codegen/register_allocator.cpp src/codegen/arm64_emitter.cpp
 CLI_LIB_SRCS  := src/cli/cli_parser.cpp src/cli/binary_itemizer.cpp
 LINKER_SRCS   := src/linker/object_builder.cpp src/linker/linker.cpp
-LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS) $(OPT_SRCS) $(CODEGEN_SRCS) $(CLI_LIB_SRCS) $(LINKER_SRCS)
+AI_OPT_SRCS   := src/ai_opt/ai_optimizer.cpp
+LIB_SRCS      := $(LEXER_SRCS) $(PARSER_SRCS) $(SEMANTIC_SRCS) $(IR_SRCS) $(OPT_SRCS) $(CODEGEN_SRCS) $(CLI_LIB_SRCS) $(LINKER_SRCS) $(AI_OPT_SRCS)
 CLI_SRC       := src/main.cpp
 
 TEST_P2_SRC := tests/test_phase2_qa_qc.cpp
@@ -44,7 +45,8 @@ HEADERS := include/common/error_reporter.hpp \
            include/cli/cli_parser.hpp \
            include/cli/binary_itemizer.hpp \
            include/linker/object_builder.hpp \
-           include/linker/linker.hpp
+           include/linker/linker.hpp \
+           include/ai_opt/ai_optimizer.hpp
 
 BIN_CLI        := cituc
 BIN_CLI_COMPAT := citu
@@ -136,4 +138,4 @@ examples: $(BIN_CLI)
 clean:
 	rm -rf $(BIN_CLI) $(BIN_CLI_COMPAT) $(BIN_TEST_P2) $(BIN_TEST_P3) $(BIN_TEST_P4) $(BIN_TEST_P5) $(BIN_TEST_P6) $(BIN_TEST_P7) $(BIN_TEST_P8) \
 	       $(BIN_QA_P2) $(BIN_QA_P3) $(BIN_QA_P4) $(BIN_QA_P5) $(BIN_QA_P6) $(BIN_QA_P7) $(BIN_QA_P8) *.dSYM \
-	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast examples/*.symtab examples/*.ir examples/*.opt.ir examples/*.s examples/*.o examples/*.out examples/*.linkmap examples/*.layout.txt
+	       examples/*.prep examples/*.tokens examples/*.parsetree examples/*.ast examples/*.symtab examples/*.ir examples/*.opt.ir examples/*.s examples/*.o examples/*.out examples/*.linkmap examples/*.layout.txt examples/*.ai.*

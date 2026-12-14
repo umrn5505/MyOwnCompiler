@@ -1,3 +1,4 @@
+#include "../include/ai_opt/ai_optimizer.hpp"
 #include "../include/cli/binary_itemizer.hpp"
 #include "../include/cli/cli_parser.hpp"
 #include "../include/codegen/arm64_emitter.hpp"
@@ -73,7 +74,12 @@ int main(int argc, char* argv[]) {
     const std::string objPath       = cfg.compileOnly ? cfg.outputFile : (stem + ".o");
     const std::string linkMapPath   = stem + ".linkmap";
     const std::string layoutPath    = stem + ".layout.txt";
-    const std::string exePath       = cfg.outputFile;
+    const std::string aiIrPath      = stem + ".ai.ir";
+    const std::string aiAsmPath     = stem + ".ai.s";
+    const std::string aiReportPath  = stem + ".ai.report.txt";
+    const std::string exePath       = (cfg.enableAI && cfg.outputFile == (stem + ".out"))
+                                          ? (stem + ".ai.out")
+                                          : cfg.outputFile;
 
     bool needLink     = !cfg.prepOnly && !cfg.stopAtAsm && !cfg.compileOnly &&
                         (cfg.emitAll || !cfg.explicitEmitFlag);
@@ -85,7 +91,7 @@ int main(int argc, char* argv[]) {
 
     auto tTotalStart = std::chrono::steady_clock::now();
     double msPrep = 0.0, msLex = 0.0, msParse = 0.0, msSema = 0.0;
-    double msIR = 0.0, msOpt = 0.0, msAsm = 0.0, msObj = 0.0, msLink = 0.0;
+    double msIR = 0.0, msOpt = 0.0, msAI = 0.0, msAsm = 0.0, msObj = 0.0, msLink = 0.0;
     int irCountBefore = 0;
     int irCountAfter = 0;
     int asmInsnCount = 0;
@@ -210,11 +216,35 @@ int main(int argc, char* argv[]) {
                     }
                 }
 
-                // Opt-in -ai hook (wired to local LLM in Sub-Phase 8.3)
-                if (cfg.enableAI && cfg.verbose) {
-                    std::cout << "[cituc] Opt-in AI mode (-ai, model='" << cfg.aiModelName
-                              << "') enabled; original source '" << cfg.inputFile
-                              << "' is read-only.\n";
+                // Opt-in On-Demand AI Logic Optimizer (ONLY when -ai is passed!)
+                citu::AIOptMetrics aiMetrics;
+                if (cfg.enableAI && !errors.hasErrors()) {
+                    bool runPeepholeBase = (cfg.optLevel >= 2);
+                    // Capture baseline (-O2) ARM64 instruction & code byte metrics before AI pass
+                    citu::ARM64Emitter baseEmitter;
+                    baseEmitter.emitProgram(irGen.program(), &semantic.symbolTable(), runPeepholeBase);
+                    citu::BinaryLayoutReport baseReport =
+                        citu::BinaryItemizer::analyze(baseEmitter, cfg.displayName, cfg.optLevel);
+
+                    if (cfg.verbose) {
+                        std::cout << "[cituc] Stage 6.5 (Opt-In -ai): Running local AI optimizer (model='"
+                                  << cfg.aiModelName << "'); source '" << cfg.inputFile
+                                  << "' is strictly read-only.\n";
+                    }
+                    t0 = std::chrono::steady_clock::now();
+                    aiMetrics = citu::AIOptimizer::optimize(
+                        irGen.program(), cfg.aiModelName, errors, cfg.verbose);
+                    msAI = elapsedMs(t0, std::chrono::steady_clock::now());
+
+                    aiMetrics.asmInsnsBefore = baseReport.totalInstructions;
+                    aiMetrics.codeBytesBefore = baseReport.estimatedTextBytes;
+                    irCountAfter = aiMetrics.irInsnsAfter;
+
+                    // Always write separate non-destructive <stem>.ai.ir artifact
+                    irGen.program().writeOptIRFile(
+                        cfg.displayName, aiIrPath,
+                        "AI optimizer (" + aiMetrics.backendUsed + "): " + aiMetrics.statusNote,
+                        errors);
                 }
 
                 // Stage 7: Apple Silicon ARM64 Target Code Generation
@@ -231,8 +261,10 @@ int main(int argc, char* argv[]) {
 
                     peepholeRemoved = emitter.peepholeStats().totalChanges();
 
-                    std::string effectiveAsmPath = keepAsmFile ? asmPath : (stem + ".tmp.s");
-                    if (keepAsmFile || needAssemble) {
+                    std::string effectiveAsmPath = cfg.enableAI
+                                                       ? aiAsmPath
+                                                       : (keepAsmFile ? asmPath : (stem + ".tmp.s"));
+                    if (cfg.enableAI || keepAsmFile || needAssemble) {
                         emitter.writeAssemblyFile(cfg.displayName, effectiveAsmPath, errors);
                     }
                     if (cfg.printAsm) {
@@ -250,7 +282,7 @@ int main(int argc, char* argv[]) {
                             effectiveAsmPath, effectiveObjPath, objInfo, errors, cfg.verbose);
                         msObj = elapsedMs(t0, std::chrono::steady_clock::now());
 
-                        if (!keepAsmFile) {
+                        if (!keepAsmFile && !cfg.enableAI) {
                             std::remove(effectiveAsmPath.c_str());
                         }
 
@@ -282,8 +314,8 @@ int main(int argc, char* argv[]) {
                         }
                     }
 
-                    // Binary / Assembly Layout Itemizer (--itemize or --stats)
-                    if ((cfg.itemizeLayout || cfg.showStats) && !errors.hasErrors()) {
+                    // Binary / Assembly Layout Itemizer (--itemize, --stats, or -ai report)
+                    if ((cfg.itemizeLayout || cfg.showStats || cfg.enableAI) && !errors.hasErrors()) {
                         citu::BinaryLayoutReport report =
                             citu::BinaryItemizer::analyze(emitter, cfg.displayName,
                                                           cfg.optLevel, inspectedBinaryPath);
@@ -292,6 +324,14 @@ int main(int argc, char* argv[]) {
 
                         if (cfg.itemizeLayout) {
                             citu::BinaryItemizer::writeReportFile(report, layoutPath, errors);
+                        }
+                        if (cfg.enableAI) {
+                            aiMetrics.asmInsnsAfter = report.totalInstructions;
+                            aiMetrics.codeBytesAfter = report.estimatedTextBytes;
+                            aiMetrics.binaryBytesAfter = finalBinaryBytes;
+                            citu::AIOptimizer::writeReportFile(
+                                cfg.inputFile, aiIrPath, aiAsmPath,
+                                needLink ? exePath : "", aiMetrics, aiReportPath, errors);
                         }
                     }
                 }
@@ -327,8 +367,9 @@ int main(int argc, char* argv[]) {
                   << " parse=" << msParse
                   << " sema=" << msSema
                   << " ir=" << msIR
-                  << " opt=" << msOpt
-                  << " asm=" << msAsm;
+                  << " opt=" << msOpt;
+        if (cfg.enableAI) std::cout << " ai=" << msAI;
+        std::cout << " asm=" << msAsm;
         if (needAssemble) std::cout << " as=" << msObj;
         if (needLink)     std::cout << " ld=" << msLink;
         std::cout << " | total=" << totalMs << " ms\n"
@@ -357,7 +398,8 @@ int main(int argc, char* argv[]) {
               << (cfg.emitSymtab ? "'" + symtabPath + "' " : "")
               << (cfg.emitIR ? "'" + irPath + "' " : "")
               << (cfg.emitOptIR ? "'" + optIrPath + "' " : "")
-              << (keepAsmFile ? "'" + asmPath + "' " : "")
+              << (cfg.enableAI ? "'" + aiIrPath + "' '" + aiAsmPath + "' '" + aiReportPath + "' " : "")
+              << (keepAsmFile && !cfg.enableAI ? "'" + asmPath + "' " : "")
               << (keepObjFile ? "'" + objPath + "' " : "")
               << (cfg.emitLinkMap && needLink ? "'" + linkMapPath + "' " : "")
               << (needLink ? "'" + exePath + "' " : "")
