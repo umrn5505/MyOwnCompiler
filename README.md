@@ -35,6 +35,7 @@ All eight compiler phases—from Preprocessor and Lexer through Direct CFG IR, M
 - **[doc/Code_Examples.md](doc/Code_Examples.md)** & **[doc/examples/](doc/examples/)** — Three golden Citu programs (`01_grade_calculator.citu`, `02_matrix_sensor_stats.citu`, `03_inventory_struct.citu`) and the `io.citu` helper module.
 - **[doc/Language_Grammar.md](doc/Language_Grammar.md)** — Lexical rules, token regular expressions, syntax rules, and Context-Free Grammar in EBNF.
 - **[doc/Language_Specification.md](doc/Language_Specification.md)** — 8-phase compiler roadmap, custom C++ data structures, and intermediate file formats (`.prep` through `.exe`).
+- **[doc/Phase2_Preprocessor_and_Lexer_Design.md](doc/Phase2_Preprocessor_and_Lexer_Design.md)** — Phase 2 Preprocessor (`MacroTable`, `#include` cycle guard, `#line` tracking), DFA Lexer (`KeywordMap`, `TokenStream` LL(2)), error recovery, and `.prep` / `.tokens` formats.
 - **[doc/Phase3_Parser_and_AST_Design.md](doc/Phase3_Parser_and_AST_Design.md)** — Phase 3 modular architecture, Recursive Descent Parser rules, custom `NodeList<T>` & `ASTVisitor` forward-pass design, and `.parsetree` / `.ast` formats.
 - **[doc/Phase4_Semantic_Analyzer_Design.md](doc/Phase4_Semantic_Analyzer_Design.md)** — Phase 4 custom `ScopeTable` / `SymbolTable`, type checking, `auto` inference, multidimensional array & struct validation, `const` immutability, control-flow checks, and `.symtab` emitter.
 - **[doc/Phase5_IR_and_CFG_Design.md](doc/Phase5_IR_and_CFG_Design.md)** — Phase 5 Direct CFG generation (`Quadruple`, `BasicBlock`, `CFG`, `IRProgram`), branching/loop/short-circuit wiring, multidimensional array & struct offset lowering, and `.ir` serializer.
@@ -191,6 +192,7 @@ MyOwnCompiler/
     ├── Code_Examples.md                   walkthrough of the 3 sample Citu programs
     ├── Language_Grammar.md                lexical rules, token regexes & EBNF grammar
     ├── Language_Specification.md          roadmap, C++ data structures & file formats
+    ├── Phase2_Preprocessor_and_Lexer_Design.md Phase 2 Preprocessor, DFA Lexer & .prep/.tokens design
     ├── Phase3_Parser_and_AST_Design.md    Phase 3 Parser, ParseTree & forward-pass AST design
     ├── Phase4_Semantic_Analyzer_Design.md Phase 4 Semantic Analyzer, SymbolTable & .symtab design
     ├── Phase5_IR_and_CFG_Design.md        Phase 5 Direct CFG, TAC lowering & .ir design
